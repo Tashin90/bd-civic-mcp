@@ -394,6 +394,6 @@ Good first contributions: correcting district facts, adding bus routes, improvin
 
 ## Author
 
-Built by **[Tashin90](https://github.com/Tashin90)** — maker of Smart GridGuard, Dhaka Smart Traffic AI, and Bangla AI Study Assistant. BD Civic MCP brings those Bangladesh-first ideas to every AI assistant, through one open protocol.
+Built by [Tashin90](https://github.com/Tashin90)
 
 <p align="center"><sub>Made with ❤️ in Bangladesh · v0.1.0 · <a href="CHANGELOG.md">Changelog</a></sub></p>
