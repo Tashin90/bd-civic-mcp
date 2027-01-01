@@ -1,0 +1,31 @@
+# BD Civic MCP — Render Blueprint (PREPARED ONLY, not deployed).
+#
+# To deploy manually: Render Dashboard -> New -> Blueprint -> connect this
+# repo -> Apply. Or create a Web Service by hand with the same settings.
+# See DEPLOYMENT.md for the step-by-step and the free-tier caveats
+# (spin-down on inactivity, cold starts).
+#
+# Note: the dashboard/ directory is served from the repo checkout, so
+# DASHBOARD_DIR points at it relative to the service working directory.
+
+services:
+  - type: web
+    name: bd-civic-mcp-api
+    runtime: python
+    plan: free
+    buildCommand: pip install ".[api]"
+    startCommand: uvicorn bd_civic_mcp.api:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /healthz
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.7"
+      - key: DASHBOARD_DIR
+        value: dashboard
+      # Set these in the Render dashboard; sync: false keeps secrets and
+      # per-deployment values out of git.
+      - key: CORS_ORIGINS
+        sync: false
+      - key: BD_CIVIC_API_KEY
+        sync: false
+      - key: RATE_LIMIT_PER_MINUTE
+        value: "60"

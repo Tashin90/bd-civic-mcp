@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="BD Civic MCP — open-source MCP server and tools playground for Bangladesh civic data: weather, traffic, districts, emergency numbers and more.">
+  <title>BD Civic MCP — Tools Playground</title>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='18' fill='%23006a4e'/%3E%3Ccircle cx='46' cy='50' r='26' fill='%23f42a41'/%3E%3C/svg%3E">
+</head>
+<body>
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true"><span class="brand-dot"></span></span>
+        <div>
+          <h1>BD Civic MCP</h1>
+          <p class="tagline" data-i18n="tagline">Open-source MCP server for Bangladesh civic data</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <span id="api-status" class="status-pill status-checking" role="status">
+          <span class="status-dot" aria-hidden="true"></span>
+          <span id="api-status-text">Checking API…</span>
+        </span>
+        <label class="lang-picker">
+          <span data-i18n="language">Language</span>
+          <select id="lang-select" aria-label="Language">
+            <option value="en" selected>English</option>
+            <option value="bn">বাংলা</option>
+            <option value="banglish">Banglish</option>
+          </select>
+        </label>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="hero" aria-labelledby="hero-heading">
+      <h2 id="hero-heading" data-i18n="heroHeading">Try the civic tools</h2>
+      <p data-i18n="heroText">
+        Pick a tool, fill the form generated from its MCP input schema, and run it
+        against the live API. The same tools plug into any MCP client
+        (Claude Desktop, Cursor, …) over stdio.
+      </p>
+      <p class="honesty-note">
+        <strong data-i18n="honestyTitle">Honest data labels:</strong>
+        <span data-i18n="honestyText">
+          some tools return demo / simulated estimates and say so in their output.
+          Nothing here is an official government feed — always verify emergency,
+          flood and exam information with official sources.
+        </span>
+      </p>
+      <div class="chips" aria-label="Examples">
+        <span class="chips-label" data-i18n="tryExample">Try:</span>
+        <button type="button" class="chip" data-example="weather">🌦 Weather · Dhaka</button>
+        <button type="button" class="chip" data-example="traffic">🚦 Traffic · Mirpur-10</button>
+        <button type="button" class="chip" data-example="district">🗺 District · Sylhet</button>
+        <button type="button" class="chip" data-example="emergency">🆘 Emergency numbers</button>
+        <button type="button" class="chip" data-example="route">🧭 Route · Shahbagh → Uttara</button>
+      </div>
+    </section>
+
+    <div class="layout">
+      <section class="card playground" aria-labelledby="playground-heading">
+        <h2 id="playground-heading" data-i18n="playground">Tools playground</h2>
+
+        <label class="field-label" for="tool-select" data-i18n="chooseTool">Choose a tool</label>
+        <select id="tool-select" class="tool-select"></select>
+        <p id="tool-description" class="tool-description"></p>
+        <p id="tools-source" class="tools-source" role="status"></p>
+
+        <form id="tool-form" novalidate>
+          <div id="form-fields"></div>
+          <button type="submit" id="run-button" class="run-button">
+            <span data-i18n="runTool">Run tool</span>
+          </button>
+        </form>
+
+        <div class="api-key-row">
+          <label class="field-label" for="api-key">
+            <span data-i18n="apiKey">API key (only if the server requires one)</span>
+          </label>
+          <input type="password" id="api-key" autocomplete="off" placeholder="X-API-Key">
+        </div>
+      </section>
+
+      <section class="card result-card" aria-labelledby="result-heading">
+        <div class="result-header">
+          <h2 id="result-heading" data-i18n="result">Result</h2>
+          <button type="button" id="copy-json" class="ghost-button" disabled>
+            <span data-i18n="copyJson">Copy JSON</span>
+          </button>
+        </div>
+        <div id="result-summary" class="result-summary">
+          <p class="placeholder" data-i18n="resultPlaceholder">
+            Run a tool and its answer will appear here — a readable summary first,
+            then the full JSON exactly as the MCP tool returned it.
+          </p>
+        </div>
+        <details id="result-json-wrap" class="result-json-wrap" hidden>
+          <summary data-i18n="rawJson">Raw JSON</summary>
+          <pre id="result-json" tabindex="0"></pre>
+        </details>
+        <p id="result-meta" class="result-meta"></p>
+      </section>
+    </div>
+
+    <section class="card mcp-card" aria-labelledby="mcp-heading">
+      <h2 id="mcp-heading" data-i18n="useInClient">Use it in your MCP client</h2>
+      <p data-i18n="mcpText">
+        Install the package, then add this to your MCP client config
+        (e.g. Claude Desktop's claude_desktop_config.json). The MCP server itself
+        has zero dependencies — FastAPI is only needed for this web playground.
+      </p>
+      <div class="code-block">
+        <button type="button" id="copy-config" class="ghost-button code-copy">
+          <span data-i18n="copy">Copy</span>
+        </button>
+        <pre id="mcp-config" tabindex="0">{
+  "mcpServers": {
+    "bd-civic": {
+      "command": "bd-civic-mcp"
+    }
+  }
+}</pre>
+      </div>
+      <p class="small-note" data-i18n="mcpNote">
+        Installed from a checkout? Run pip install . first. If your client needs a
+        full path, point "command" at the bd-civic-mcp executable in your venv.
+        See the README for the exact entry point of your version.
+      </p>
+      <h3 data-i18n="httpApi">HTTP API</h3>
+      <div class="code-block">
+        <pre tabindex="0">curl http://localhost:8000/api/tools
+curl -X POST http://localhost:8000/api/tools/get_weather \
+  -H "Content-Type: application/json" \
+  -d '{"arguments": {"city": "Dhaka"}}'
+curl "http://localhost:8000/api/traffic?area=Mirpur-10"</pre>
+      </div>
+    </section>
+
+    <section class="card tools-grid-card" aria-labelledby="all-tools-heading">
+      <h2 id="all-tools-heading">
+        <span data-i18n="allTools">All tools</span>
+        <span id="tools-count" class="tools-count"></span>
+      </h2>
+      <div id="tools-grid" class="tools-grid"></div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <p>
+        BD Civic MCP · open source ·
+        <span data-i18n="footerNote">built for Bangladesh civic data. Demo/simulated values are labelled in tool output; verify critical information with official sources.</span>
+      </p>
+    </div>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,34 @@
+# BD Civic MCP — local API + dashboard.
+# Usage:  docker compose up --build
+# Then open http://localhost:8000
+#
+# Optional: copy .env.example to .env and set BD_CIVIC_API_KEY to require
+# an X-API-Key header on POST /api/tools/{name}.
+
+services:
+  api:
+    build: .
+    image: bd-civic-mcp:local
+    container_name: bd-civic-mcp-api
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    environment:
+      PORT: "8000"
+      DASHBOARD_DIR: /app/dashboard
+      # Comma-separated allowed CORS origins. "*" is fine for a local demo;
+      # restrict it when exposing the API publicly.
+      CORS_ORIGINS: "${CORS_ORIGINS:-*}"
+      # Leave empty for an open demo. Set it to require X-API-Key on POSTs.
+      BD_CIVIC_API_KEY: "${BD_CIVIC_API_KEY:-}"
+      RATE_LIMIT_PER_MINUTE: "${RATE_LIMIT_PER_MINUTE:-60}"
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/healthz', timeout=4)"
+      interval: 30s
+      timeout: 5s
+      start_period: 10s
+      retries: 3

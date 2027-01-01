@@ -1,0 +1,48 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "bd-civic-mcp"
+version = "0.1.0"
+description = "Open-source MCP server for Bangladesh civic and public data for AI assistants"
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+authors = [{ name = "BD Civic MCP contributors" }]
+keywords = ["mcp", "bangladesh", "civic-data", "model-context-protocol", "ai"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Internet",
+]
+dependencies = []
+
+[project.optional-dependencies]
+api = ["fastapi>=0.110", "uvicorn>=0.29"]
+dev = ["pytest>=8", "ruff>=0.5", "httpx>=0.27"]
+all = ["bd-civic-mcp[api,dev]"]
+
+[project.scripts]
+bd-civic-mcp = "bd_civic_mcp.server:main"
+bd-civic = "bd_civic_mcp.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/Tashin90/bd-civic-mcp"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

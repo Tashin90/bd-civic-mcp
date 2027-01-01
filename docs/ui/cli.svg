@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="620" viewBox="0 0 1000 620" role="img">
+<defs></defs>
+<rect x="0" y="0" width="1000" height="620" rx="0" fill="#111418"/>
+<rect x="0" y="0" width="1000" height="48" rx="0" fill="#1d2129"/>
+<circle cx="32" cy="24" r="8" fill="#f42a41"/>
+<circle cx="60" cy="24" r="8" fill="#f5b041"/>
+<circle cx="88" cy="24" r="8" fill="#2ecc71"/>
+<text x="500" y="31" font-size="15" fill="#9aa4b2" font-weight="600" text-anchor="middle" font-family="'Segoe UI',Helvetica,Arial,sans-serif">bd-civic — terminal</text>
+<text x="36" y="92" font-size="16" fill="#7fd6ab" font-weight="700" text-anchor="start" font-family="'Cascadia Code',Consolas,Menlo,monospace">$ bd-civic weather Dhaka --lang banglish</text>
+<text x="36" y="124" font-size="16" fill="#e8eef4" font-weight="normal" text-anchor="start" font-family="'Cascadia Code',Consolas,Menlo,monospace">Dhaka te ekhon 31.4°C (feels like 36.1°C), akash angshik meghola.</text>
+<text x="36" y="156" font-size="16" fill="#9aa4b2" font-weight="normal" text-anchor="start" font-family="'Cascadia Code',Consolas,Menlo,monospace">Humidity 74% · Wind 11 km/h · [real · Open-Meteo]</text>
+<text x="36" y="220" font-size="16" fill="#7fd6ab" font-weight="700" text-anchor="start" font-family="'Cascadia Code',Consolas,Menlo,monospace">$ bd-civic traffic Mirpur</text>
+<text x="36" y="252" font-size="16" fill="#e8eef4" font-weight="normal" text-anchor="start" font-family="'Cascadia Code',Consolas,Menlo,monospace">Mirpur: heavy congestion (level 4/5), avg speed ~9 km/h.</text>
+<text x="36" y="284" font-size="16" fill="#9aa4b2" font-weight="normal" text-anchor="start" font-family="'Cascadia Code',Consolas,Menlo,monospace">Tip: Metro Rail (MRT-6) nile ~35 min bachbe. [simulated]</text>
+<text x="36" y="348" font-size="16" fill="#7fd6ab" font-weight="700" text-anchor="start" font-family="'Cascadia Code',Consolas,Menlo,monospace">$ bd-civic prayer Chattogram --lang bn</text>
+<text x="36" y="380" font-size="16" fill="#e8eef4" font-weight="normal" text-anchor="start" font-family="'Cascadia Code',Consolas,Menlo,monospace">ফজর ০৪:৩৮ · যোহর ১২:০৪ · আসর ১৫:২৭ · মাগরিব ১৮:১২ · এশা ১৯:৩৪</text>
+<text x="36" y="412" font-size="16" fill="#9aa4b2" font-weight="normal" text-anchor="start" font-family="'Cascadia Code',Consolas,Menlo,monospace">[real · Aladhan]</text>
+<text x="36" y="476" font-size="16" fill="#7fd6ab" font-weight="700" text-anchor="start" font-family="'Cascadia Code',Consolas,Menlo,monospace">$ bd-civic emergency</text>
+<text x="36" y="508" font-size="16" fill="#e8eef4" font-weight="normal" text-anchor="start" font-family="'Cascadia Code',Consolas,Menlo,monospace">National emergency 999 · Fire 102 · Ambulance 999 · Police 999</text>
+<text x="36" y="572" font-size="16" fill="#7fd6ab" font-weight="700" text-anchor="start" font-family="'Cascadia Code',Consolas,Menlo,monospace">$ bd-civic-mcp        # start the MCP server (stdio)</text>
+</svg>

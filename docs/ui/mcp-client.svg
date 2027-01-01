@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="660" viewBox="0 0 1000 660" role="img">
+<defs></defs>
+<rect x="0" y="0" width="1000" height="660" rx="0" fill="#f4faf6"/>
+<rect x="0" y="0" width="1000" height="60" rx="0" fill="#006a4e"/>
+<circle cx="38" cy="30" r="16" fill="#f42a41"/>
+<text x="66" y="39" font-size="19" fill="#ffffff" font-weight="700" text-anchor="start" font-family="'Segoe UI',Helvetica,Arial,sans-serif">AI Assistant  ·  connected to bd-civic-mcp</text>
+<rect x="430" y="88" width="530" height="84" rx="16" fill="#006a4e"/>
+<text x="458" y="122" font-size="17" fill="#ffffff" font-weight="normal" text-anchor="start" font-family="'Segoe UI',Helvetica,Arial,sans-serif">Ajke Dhaka theke Chattogram jabo. Weather,</text>
+<text x="458" y="148" font-size="17" fill="#ffffff" font-weight="normal" text-anchor="start" font-family="'Segoe UI',Helvetica,Arial,sans-serif">traffic ar namaz er time ta bolo to.</text>
+<rect x="40" y="196" width="470" height="42" rx="10" fill="#ffffff" stroke="#bcd9c9" stroke-width="1.5"/>
+<circle cx="66" cy="217" r="7" fill="#f42a41"/>
+<text x="86" y="223" font-size="15" fill="#33513f" font-weight="600" text-anchor="start" font-family="'Cascadia Code',Consolas,Menlo,monospace">tool call · get_weather(city=Dhaka)</text>
+<rect x="40" y="248" width="470" height="42" rx="10" fill="#ffffff" stroke="#bcd9c9" stroke-width="1.5"/>
+<circle cx="66" cy="269" r="7" fill="#f42a41"/>
+<text x="86" y="275" font-size="15" fill="#33513f" font-weight="600" text-anchor="start" font-family="'Cascadia Code',Consolas,Menlo,monospace">tool call · get_traffic(area=Mirpur)</text>
+<rect x="40" y="300" width="470" height="42" rx="10" fill="#ffffff" stroke="#bcd9c9" stroke-width="1.5"/>
+<circle cx="66" cy="321" r="7" fill="#f42a41"/>
+<text x="86" y="327" font-size="15" fill="#33513f" font-weight="600" text-anchor="start" font-family="'Cascadia Code',Consolas,Menlo,monospace">tool call · get_prayer_times(city=Chattogram)</text>
+<rect x="40" y="368" width="760" height="252" rx="16" fill="#ffffff" stroke="#d5e8dc" stroke-width="1.5"/>
+<text x="70" y="406" font-size="17" fill="#1d3327" font-weight="normal" text-anchor="start" font-family="'Segoe UI',Helvetica,Arial,sans-serif">Dhaka te ekhon 31.4°C, angshik meghola — brishtir</text>
+<text x="70" y="433" font-size="17" fill="#1d3327" font-weight="normal" text-anchor="start" font-family="'Segoe UI',Helvetica,Arial,sans-serif">somvabona kom. [real · Open-Meteo]</text>
+<text x="70" y="487" font-size="17" fill="#1d3327" font-weight="normal" text-anchor="start" font-family="'Segoe UI',Helvetica,Arial,sans-serif">Mirpur diye traffic heavy (4/5), ~9 km/h. Airport road</text>
+<text x="70" y="514" font-size="17" fill="#1d3327" font-weight="normal" text-anchor="start" font-family="'Segoe UI',Helvetica,Arial,sans-serif">diye gele somoy bachbe. [simulated]</text>
+<text x="70" y="568" font-size="17" fill="#1d3327" font-weight="normal" text-anchor="start" font-family="'Segoe UI',Helvetica,Arial,sans-serif">Chattogram e Maghrib 6:12 PM, Esha 7:34 PM.</text>
+<text x="70" y="595" font-size="17" fill="#1d3327" font-weight="normal" text-anchor="start" font-family="'Segoe UI',Helvetica,Arial,sans-serif">Safe journey! [real · Aladhan]</text>
+<text x="40" y="648" font-size="14" fill="#5b8a72" font-weight="600" text-anchor="start" font-family="'Segoe UI',Helvetica,Arial,sans-serif">Answers grounded in tool results — every figure carries its data label.</text>
+</svg>

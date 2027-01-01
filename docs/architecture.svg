@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="660" viewBox="0 0 1100 660" role="img">
+<defs><marker id="arr" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L9,3 L0,6 Z" fill="#5b8a72"/></marker></defs>
+<rect x="0" y="0" width="1100" height="660" rx="0" fill="#f4faf6"/>
+<text x="550" y="48" font-size="26" fill="#004d2e" font-weight="800" text-anchor="middle" font-family="'Segoe UI',Helvetica,Arial,sans-serif">BD Civic MCP — Architecture</text>
+<rect x="40" y="90" width="230" height="120" rx="14" fill="#006a4e"/>
+<text x="155.0" y="124" font-size="18" fill="#ffffff" font-weight="700" text-anchor="middle" font-family="'Segoe UI',Helvetica,Arial,sans-serif">AI Clients</text>
+<text x="155.0" y="152" font-size="14" fill="#d7efe2" font-weight="normal" text-anchor="middle" font-family="'Segoe UI',Helvetica,Arial,sans-serif">Claude Desktop</text>
+<text x="155.0" y="174" font-size="14" fill="#d7efe2" font-weight="normal" text-anchor="middle" font-family="'Segoe UI',Helvetica,Arial,sans-serif">Cursor · VS Code</text>
+<text x="155.0" y="196" font-size="14" fill="#d7efe2" font-weight="normal" text-anchor="middle" font-family="'Segoe UI',Helvetica,Arial,sans-serif">any MCP client</text>
+<rect x="40" y="260" width="230" height="100" rx="14" fill="#0b7a5c"/>
+<text x="155.0" y="294" font-size="18" fill="#ffffff" font-weight="700" text-anchor="middle" font-family="'Segoe UI',Helvetica,Arial,sans-serif">CLI  ·  bd-civic</text>
+<text x="155.0" y="322" font-size="14" fill="#d7efe2" font-weight="normal" text-anchor="middle" font-family="'Segoe UI',Helvetica,Arial,sans-serif">bd-civic weather Dhaka</text>
+<text x="155.0" y="344" font-size="14" fill="#d7efe2" font-weight="normal" text-anchor="middle" font-family="'Segoe UI',Helvetica,Arial,sans-serif">--lang banglish</text>
+<rect x="40" y="410" width="230" height="120" rx="14" fill="#0b7a5c"/>
+<text x="155.0" y="444" font-size="18" fill="#ffffff" font-weight="700" text-anchor="middle" font-family="'Segoe UI',Helvetica,Arial,sans-serif">Dashboard Playground</text>
+<text x="155.0" y="472" font-size="14" fill="#d7efe2" font-weight="normal" text-anchor="middle" font-family="'Segoe UI',Helvetica,Arial,sans-serif">browser UI</text>
+<text x="155.0" y="494" font-size="14" fill="#d7efe2" font-weight="normal" text-anchor="middle" font-family="'Segoe UI',Helvetica,Arial,sans-serif">try every tool live</text>
+<rect x="370" y="90" width="240" height="120" rx="14" fill="#004d2e"/>
+<text x="490.0" y="124" font-size="18" fill="#ffffff" font-weight="700" text-anchor="middle" font-family="'Segoe UI',Helvetica,Arial,sans-serif">MCP Server</text>
+<text x="490.0" y="152" font-size="14" fill="#d7efe2" font-weight="normal" text-anchor="middle" font-family="'Segoe UI',Helvetica,Arial,sans-serif">stdio JSON-RPC 2.0</text>
+<text x="490.0" y="174" font-size="14" fill="#d7efe2" font-weight="normal" text-anchor="middle" font-family="'Segoe UI',Helvetica,Arial,sans-serif">zero-dependency core</text>
+<text x="490.0" y="196" font-size="14" fill="#d7efe2" font-weight="normal" text-anchor="middle" font-family="'Segoe UI',Helvetica,Arial,sans-serif">bd-civic-mcp</text>
+<rect x="370" y="260" width="240" height="100" rx="14" fill="#14532d"/>
+<text x="490.0" y="294" font-size="18" fill="#ffffff" font-weight="700" text-anchor="middle" font-family="'Segoe UI',Helvetica,Arial,sans-serif">CLI Adapter</text>
+<text x="490.0" y="322" font-size="14" fill="#d7efe2" font-weight="normal" text-anchor="middle" font-family="'Segoe UI',Helvetica,Arial,sans-serif">argparse commands</text>
+<text x="490.0" y="344" font-size="14" fill="#d7efe2" font-weight="normal" text-anchor="middle" font-family="'Segoe UI',Helvetica,Arial,sans-serif">en / bn / banglish</text>
+<rect x="370" y="410" width="240" height="120" rx="14" fill="#14532d"/>
+<text x="490.0" y="444" font-size="18" fill="#ffffff" font-weight="700" text-anchor="middle" font-family="'Segoe UI',Helvetica,Arial,sans-serif">REST API (optional)</text>
+<text x="490.0" y="472" font-size="14" fill="#d7efe2" font-weight="normal" text-anchor="middle" font-family="'Segoe UI',Helvetica,Arial,sans-serif">FastAPI · uvicorn</text>
+<text x="490.0" y="494" font-size="14" fill="#d7efe2" font-weight="normal" text-anchor="middle" font-family="'Segoe UI',Helvetica,Arial,sans-serif">pip install .[api]</text>
+<text x="490.0" y="516" font-size="14" fill="#d7efe2" font-weight="normal" text-anchor="middle" font-family="'Segoe UI',Helvetica,Arial,sans-serif">/docs playground</text>
+<rect x="700" y="200" width="360" height="210" rx="14" fill="#f42a41"/>
+<text x="880.0" y="234" font-size="18" fill="#ffffff" font-weight="700" text-anchor="middle" font-family="'Segoe UI',Helvetica,Arial,sans-serif">12 Civic Tools (shared core)</text>
+<text x="880.0" y="262" font-size="14" fill="#ffe3e7" font-weight="normal" text-anchor="middle" font-family="'Segoe UI',Helvetica,Arial,sans-serif">get_weather · get_air_quality</text>
+<text x="880.0" y="284" font-size="14" fill="#ffe3e7" font-weight="normal" text-anchor="middle" font-family="'Segoe UI',Helvetica,Arial,sans-serif">get_load_shedding_risk · get_traffic</text>
+<text x="880.0" y="306" font-size="14" fill="#ffe3e7" font-weight="normal" text-anchor="middle" font-family="'Segoe UI',Helvetica,Arial,sans-serif">plan_route_dhaka · get_flood_risk</text>
+<text x="880.0" y="328" font-size="14" fill="#ffe3e7" font-weight="normal" text-anchor="middle" font-family="'Segoe UI',Helvetica,Arial,sans-serif">get_prayer_times · get_exam_info</text>
+<text x="880.0" y="350" font-size="14" fill="#ffe3e7" font-weight="normal" text-anchor="middle" font-family="'Segoe UI',Helvetica,Arial,sans-serif">search_district · get_emergency_numbers</text>
+<text x="880.0" y="372" font-size="14" fill="#ffe3e7" font-weight="normal" text-anchor="middle" font-family="'Segoe UI',Helvetica,Arial,sans-serif">get_bus_routes_dhaka · get_market_prices</text>
+<rect x="700" y="460" width="170" height="110" rx="14" fill="#33513f"/>
+<text x="785.0" y="494" font-size="18" fill="#ffffff" font-weight="700" text-anchor="middle" font-family="'Segoe UI',Helvetica,Arial,sans-serif">Live APIs</text>
+<text x="785.0" y="522" font-size="14" fill="#d7efe2" font-weight="normal" text-anchor="middle" font-family="'Segoe UI',Helvetica,Arial,sans-serif">Open-Meteo</text>
+<text x="785.0" y="544" font-size="14" fill="#d7efe2" font-weight="normal" text-anchor="middle" font-family="'Segoe UI',Helvetica,Arial,sans-serif">Aladhan</text>
+<rect x="890" y="460" width="170" height="110" rx="14" fill="#33513f"/>
+<text x="975.0" y="494" font-size="18" fill="#ffffff" font-weight="700" text-anchor="middle" font-family="'Segoe UI',Helvetica,Arial,sans-serif">Datasets</text>
+<text x="975.0" y="522" font-size="14" fill="#d7efe2" font-weight="normal" text-anchor="middle" font-family="'Segoe UI',Helvetica,Arial,sans-serif">64 districts</text>
+<text x="975.0" y="544" font-size="14" fill="#d7efe2" font-weight="normal" text-anchor="middle" font-family="'Segoe UI',Helvetica,Arial,sans-serif">32 Dhaka areas</text>
+<text x="975.0" y="566" font-size="14" fill="#d7efe2" font-weight="normal" text-anchor="middle" font-family="'Segoe UI',Helvetica,Arial,sans-serif">curated routes</text>
+<text x="880" y="620" font-size="15" fill="#33513f" font-weight="600" text-anchor="middle" font-family="'Segoe UI',Helvetica,Arial,sans-serif">Every response is labelled: real · estimate · simulated · sample</text>
+<line x1="270" y1="150" x2="366" y2="150" stroke="#5b8a72" stroke-width="2.5" marker-end="url(#arr)"/>
+<text x="318.0" y="142.0" font-size="13" fill="#33513f" font-weight="600" text-anchor="middle" font-family="'Segoe UI',Helvetica,Arial,sans-serif">MCP</text>
+<line x1="270" y1="310" x2="366" y2="310" stroke="#5b8a72" stroke-width="2.5" marker-end="url(#arr)"/>
+<line x1="270" y1="470" x2="366" y2="470" stroke="#5b8a72" stroke-width="2.5" marker-end="url(#arr)"/>
+<text x="318.0" y="462.0" font-size="13" fill="#33513f" font-weight="600" text-anchor="middle" font-family="'Segoe UI',Helvetica,Arial,sans-serif">HTTP</text>
+<line x1="610" y1="150" x2="760" y2="196" stroke="#5b8a72" stroke-width="2.5" marker-end="url(#arr)"/>
+<line x1="610" y1="310" x2="696" y2="305" stroke="#5b8a72" stroke-width="2.5" marker-end="url(#arr)"/>
+<line x1="610" y1="470" x2="760" y2="414" stroke="#5b8a72" stroke-width="2.5" marker-end="url(#arr)"/>
+<line x1="790" y1="410" x2="785" y2="456" stroke="#5b8a72" stroke-width="2.5" marker-end="url(#arr)"/>
+<line x1="960" y1="410" x2="975" y2="456" stroke="#5b8a72" stroke-width="2.5" marker-end="url(#arr)"/>
+</svg>
