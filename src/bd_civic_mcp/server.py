@@ -79,9 +79,13 @@ def handle_message(message: Any) -> dict | None:
                     "Bangladesh civic/public data tools: weather, air quality, "
                     "load-shedding risk, Dhaka traffic/routes, flood risk, "
                     "prayer times, exams, districts, emergency numbers, bus "
-                    "routes and market prices. Results labelled estimate/"
-                    "simulated/sample are not official or live data - pass "
-                    "that caveat on to the user."
+                    "routes, market prices, Smart Agent decision tools "
+                    "(plan_my_day, is_safe_to_travel, farmer_advisory, "
+                    "exam_day_assistant) and local alert subscriptions. "
+                    "Every result carries provenance (source, fetched_at, "
+                    "confidence, is_live/is_estimate); results labelled "
+                    "estimate/simulated/sample are not official or live "
+                    "data - pass that caveat on to the user."
                 ),
             },
         )

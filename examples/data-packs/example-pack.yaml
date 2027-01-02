@@ -1,0 +1,45 @@
+# Example data pack (YAML) for BD Civic MCP.
+# SAMPLE data for demonstration - verify routes, prices and numbers locally.
+# Works with zero dependencies: BD Civic MCP ships a small YAML subset
+# parser for this structure (PyYAML is used automatically if installed).
+name: example-sylhet-local
+version: "1.0.0"
+description: >-
+  Example data pack (YAML): a Sylhet-area district entry, a local bus route,
+  a sample market price, an emergency number and a custom tool.
+districts:
+  - name: Sylhet
+    division: Sylhet
+    population_approx: 3857000
+    area_km2_approx: 3490
+    known_for: Tea gardens, Hazrat Shah Jalal shrine, Surma river (example entry)
+bus_routes:
+  - route: Example Local (Sylhet city to Osmani Airport)
+    from: Sylhet (Kodomtoli)
+    to: Osmani International Airport
+    via:
+      - Amberkhana
+      - Chowhatta
+market_prices:
+  - item: tea leaves (loose)
+    unit: kg
+    typical_bdt: 450
+    price_bdt_min: 350
+    price_bdt_max: 600
+    aliases: [tea, cha, চা]
+emergency_numbers:
+  - name: National Emergency Service (example entry)
+    number: "999"
+    categories: [police, fire, medical, emergency]
+custom_tools:
+  - name: sylhet_local_tips
+    description: Sample local tips for visiting Sylhet (example data-pack tool).
+    summary: >-
+      Sylhet is known for tea gardens and shrines; in monsoon, check flood
+      bulletins before travelling to haor areas. Example data only.
+    data:
+      best_season: November to February
+      sample_places:
+        - Ratargul Swamp Forest
+        - Lalakhal
+        - Jaflong

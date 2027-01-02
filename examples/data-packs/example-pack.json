@@ -1,0 +1,61 @@
+{
+  "bus_routes": [
+    {
+      "from": "Mirpur-10",
+      "route": "Example Local (Mirpur-10 to Farmgate)",
+      "to": "Farmgate",
+      "via": [
+        "Kazipara",
+        "Shewrapara",
+        "Agargaon",
+        "Bijoy Sarani"
+      ]
+    }
+  ],
+  "custom_tools": [
+    {
+      "data": {
+        "currency": "BDT",
+        "sample_fares": [
+          {
+            "range_bdt": [
+              30,
+              50
+            ],
+            "trip": "under 1 km",
+            "typical_bdt": 40
+          },
+          {
+            "range_bdt": [
+              50,
+              90
+            ],
+            "trip": "1-2 km",
+            "typical_bdt": 70
+          }
+        ],
+        "tip": "Agree the fare before starting the ride."
+      },
+      "description": "Sample rickshaw fare ranges for short trips in one Dhaka neighbourhood (example data-pack tool).",
+      "name": "local_rickshaw_fare_guide",
+      "summary": "Sample rickshaw fares: short hops (under 1 km) are typically 30-50 BDT; agree the fare before starting. Example data only - fares vary by area, time and weather."
+    }
+  ],
+  "description": "Example data pack (JSON): a local Dhaka bus route, a sample market price and a custom tool. SAMPLE data for demonstration - verify routes and prices locally before relying on them.",
+  "market_prices": [
+    {
+      "aliases": [
+        "banana",
+        "kola",
+        "কলা"
+      ],
+      "item": "banana (sagor)",
+      "price_bdt_max": 120,
+      "price_bdt_min": 70,
+      "typical_bdt": 90,
+      "unit": "dozen"
+    }
+  ],
+  "name": "example-dhaka-local",
+  "version": "1.0.0"
+}

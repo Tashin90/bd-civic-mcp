@@ -4,21 +4,25 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "bd-civic-mcp"
-version = "0.1.0"
+version = "0.2.0"
 description = "Open-source MCP server for Bangladesh civic and public data for AI assistants"
 readme = "README.md"
 requires-python = ">=3.10"
 license = "MIT"
-authors = [{ name = "BD Civic MCP contributors" }]
-keywords = ["mcp", "bangladesh", "civic-data", "model-context-protocol", "ai"]
+authors = [{ name = "Tashin90" }]
+keywords = ["mcp", "bangladesh", "civic-data", "model-context-protocol",
+            "ai", "weather", "traffic", "flood", "alerts"]
 classifiers = [
-    "Development Status :: 3 - Alpha",
+    "Development Status :: 4 - Beta",
     "Intended Audience :: Developers",
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3.10",
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
     "Topic :: Internet",
+    "Topic :: Scientific/Engineering :: Atmospheric Science",
+    "Natural Language :: Bengali",
+    "Operating System :: OS Independent",
 ]
 dependencies = []
 
@@ -33,6 +37,9 @@ bd-civic = "bd_civic_mcp.cli:main"
 
 [project.urls]
 Homepage = "https://github.com/Tashin90/bd-civic-mcp"
+Repository = "https://github.com/Tashin90/bd-civic-mcp"
+Issues = "https://github.com/Tashin90/bd-civic-mcp/issues"
+Changelog = "https://github.com/Tashin90/bd-civic-mcp/blob/main/CHANGELOG.md"
 
 [tool.setuptools.packages.find]
 where = ["src"]

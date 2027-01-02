@@ -9,7 +9,9 @@ Public interface for sibling modules (API/dashboard) and the MCP server:
 
 Every result envelope contains: ``tool``, ``lang``, ``summary`` (human,
 localized), ``data``, ``source``, ``labels`` (e.g. "estimate", "simulated",
-"sample") and ``disclaimer``.
+"sample"), ``disclaimer`` and ``provenance`` (``source``, ``fetched_at``,
+``confidence`` 0-1, ``is_live``, ``is_estimate``) so AI clients can judge
+how much to trust each answer.
 """
 
 from __future__ import annotations
@@ -56,6 +58,44 @@ def now_dhaka() -> datetime:
         return datetime.now(timezone(timedelta(hours=6)))
 
 
+_ESTIMATE_LABELS = {
+    "estimate", "simulated", "sample", "guidance", "offline-fallback",
+    "curated", "community-data-pack",
+}
+
+
+def _provenance(
+    source: str,
+    labels: list[str],
+    confidence: float | None = None,
+    is_live: bool | None = None,
+) -> dict:
+    """Data provenance/confidence block attached to every result."""
+    estimate = bool(_ESTIMATE_LABELS & set(labels))
+    if is_live is None:
+        is_live = not estimate
+    if confidence is None:
+        if "offline-fallback" in labels:
+            confidence = 0.35
+        elif "simulated" in labels:
+            confidence = 0.5
+        elif "sample" in labels or "guidance" in labels:
+            confidence = 0.55
+        elif "curated" in labels:
+            confidence = 0.8
+        elif estimate:
+            confidence = 0.65
+        else:
+            confidence = 0.9
+    return {
+        "source": source,
+        "fetched_at": now_dhaka().isoformat(timespec="seconds"),
+        "confidence": round(max(0.0, min(1.0, confidence)), 2),
+        "is_live": bool(is_live),
+        "is_estimate": bool(estimate or not is_live),
+    }
+
+
 def _envelope(
     tool: str,
     lang: str,
@@ -64,15 +104,19 @@ def _envelope(
     source: str,
     labels: list[str] | None = None,
     disclaimer: str = "",
+    confidence: float | None = None,
+    is_live: bool | None = None,
 ) -> dict:
+    labels = labels or []
     return {
         "tool": tool,
         "lang": lang,
         "summary": summary,
         "data": data,
         "source": source,
-        "labels": labels or [],
+        "labels": labels,
         "disclaimer": disclaimer,
+        "provenance": _provenance(source, labels, confidence, is_live),
     }
 
 
@@ -176,7 +220,7 @@ def _fetch_weather(display: str, lat: float, lng: float) -> dict:
         ),
         "daily": (
             "temperature_2m_max,temperature_2m_min,"
-            "precipitation_probability_max,precipitation_sum"
+            "precipitation_probability_max,precipitation_sum,sunrise,sunset"
         ),
         "timezone": "Asia/Dhaka",
         "forecast_days": 3,
@@ -198,6 +242,8 @@ def _fetch_weather(display: str, lat: float, lng: float) -> dict:
                     daily.get("precipitation_probability_max"), i
                 ),
                 "rain_mm": _at(daily.get("precipitation_sum"), i),
+                "sunrise": _at(daily.get("sunrise"), i),
+                "sunset": _at(daily.get("sunset"), i),
             }
         )
     code = current.get("weather_code")
@@ -246,6 +292,8 @@ def _seasonal_weather(display: str, lat: float, lng: float) -> dict:
                 "temp_min_c": temp - 4,
                 "rain_probability_percent": rain_prob,
                 "rain_mm": None,
+                "sunrise": None,
+                "sunset": None,
             }
             for i in range(3)
         ],
@@ -707,6 +755,38 @@ def get_flood_risk(args: dict) -> dict:
         labels.append("offline-fallback")
         source = "Seasonal rainfall assumption + BD Civic proneness dataset"
 
+    # Real river-discharge signal from the Open-Meteo Flood API (GloFAS,
+    # free, no key). Optional: failure just drops the signal, labelled.
+    river_discharge = None
+    try:
+        flood_params = {
+            "latitude": lat, "longitude": lng,
+            "daily": "river_discharge", "forecast_days": 7,
+        }
+        flood_url = (
+            "https://flood-api.open-meteo.com/v1/flood?"
+            + urllib.parse.urlencode(flood_params)
+        )
+        flood_payload = fetch_json(flood_url)
+        discharges = [
+            v for v in ((flood_payload.get("daily") or {}).get("river_discharge") or [])
+            if isinstance(v, (int, float))
+        ]
+        if discharges:
+            river_discharge = {
+                "today_m3_s": round(discharges[0], 1),
+                "max_next_7_days_m3_s": round(max(discharges), 1),
+                "trend": (
+                    "rising" if discharges[-1] > discharges[0] * 1.1
+                    else "falling" if discharges[-1] < discharges[0] * 0.9
+                    else "steady"
+                ),
+                "source": "Open-Meteo Flood API (GloFAS river discharge)",
+            }
+            source += " + Open-Meteo Flood API river discharge"
+    except FetchError:
+        river_discharge = None
+
     proneness = FLOOD_PRONENESS.get(key, "low")
     score = {"high": 35, "medium": 20, "low": 8}[proneness]
     score += min(40, rain_3d * 0.35)
@@ -723,6 +803,7 @@ def get_flood_risk(args: dict) -> dict:
         "risk_level": level, "risk_score_0_100": score,
         "historical_proneness": proneness,
         "forecast_rain_next_3_days_mm": rain_3d,
+        "river_discharge": river_discharge,
         "monsoon_season": monsoon,
         "advice": (
             "Follow FFWC/BMD bulletins, keep documents and dry food ready, "
@@ -906,8 +987,11 @@ def search_district(args: dict) -> dict:
             return 3
         return None
 
+    districts = _merge_pack_items(
+        DISTRICTS, _pack_data().get("districts", []), "name"
+    )
     matches = sorted(
-        (d for d in DISTRICTS if rank(d) is not None),
+        (d for d in districts if rank(d) is not None),
         key=lambda d: (rank(d), d["name"]),
     )[:10]
     data = {"query": query, "match_count": len(matches), "matches": matches}
@@ -952,6 +1036,9 @@ _EMERGENCY_CATEGORIES = {
 def get_emergency_numbers(args: dict) -> dict:
     lang = normalize_lang(args.get("lang"))
     category = _optional_str(args, "category")
+    emergency_numbers = _merge_pack_items(
+        EMERGENCY_NUMBERS, _pack_data().get("emergency_numbers", []), "number"
+    )
     note = ""
     if category:
         cat = category.lower()
@@ -963,15 +1050,15 @@ def get_emergency_numbers(args: dict) -> dict:
         if cat == "ambulance":
             cat = "medical"
         if cat == "utility":
-            entries = [e for e in EMERGENCY_NUMBERS if e["number"] in ("999", "333")]
+            entries = [e for e in emergency_numbers if e["number"] in ("999", "333")]
             note = (
                 "For electricity/gas/water faults contact your local utility "
                 "company; call 999 if there is immediate danger (fire, gas leak)."
             )
         else:
-            entries = [e for e in EMERGENCY_NUMBERS if cat in e["categories"]]
+            entries = [e for e in emergency_numbers if cat in e["categories"]]
     else:
-        entries = list(EMERGENCY_NUMBERS)
+        entries = list(emergency_numbers)
     data = {"category": category, "numbers": entries, "note": note}
     listed = "; ".join(f"{e['name']}: {e['number']}" for e in entries)
     summary = pick(
@@ -1001,7 +1088,10 @@ def get_bus_routes_dhaka(args: dict) -> dict:
         return needle is None or needle.lower() in haystack.lower()
 
     routes = []
-    for route in BUS_ROUTES:
+    bus_routes = _merge_pack_items(
+        BUS_ROUTES, _pack_data().get("bus_routes", []), "route"
+    )
+    for route in bus_routes:
         stops = [route["from"], *route["via"], route["to"]]
         if not contains(" ".join(stops), from_q):
             continue
@@ -1040,18 +1130,21 @@ def get_bus_routes_dhaka(args: dict) -> dict:
 def get_market_prices(args: dict) -> dict:
     lang = normalize_lang(args.get("lang"))
     item = _optional_str(args, "item")
+    market_prices = _merge_pack_items(
+        MARKET_PRICES, _pack_data().get("market_prices", []), "item"
+    )
     if item:
         key = item.lower()
         prices = [
-            p for p in MARKET_PRICES
+            p for p in market_prices
             if key in p["item"].lower()
             or any(key in alias.lower() or alias.lower() in key for alias in p["aliases"])
         ]
         if not prices:
-            available = ", ".join(p["item"] for p in MARKET_PRICES)
+            available = ", ".join(p["item"] for p in market_prices)
             raise ValueError(f"No sample price for {item!r}. Available: {available}")
     else:
-        prices = list(MARKET_PRICES)
+        prices = list(market_prices)
     data = {"currency": "BDT", "items": prices}
     first = prices[0]
     summary = pick(
@@ -1075,6 +1168,480 @@ def get_market_prices(args: dict) -> dict:
         ),
     )
 
+
+
+
+# ---------------------------------------------------------------------------
+# Smart Agent Tools (composite decision tools)
+# ---------------------------------------------------------------------------
+
+def _score_level(score: float) -> str:
+    return ("low" if score < 30 else "moderate" if score < 55
+            else "high" if score < 75 else "very high")
+
+
+def _safe_call(fn, args: dict) -> dict | None:
+    try:
+        return fn(args)
+    except Exception:
+        return None
+
+
+def plan_my_day(args: dict) -> dict:
+    """Composite day plan: weather + AQI + load-shedding + prayer + traffic."""
+    lang = normalize_lang(args.get("lang"))
+    city = _require_str(args, "city")
+    area = _optional_str(args, "area")
+    weather = get_weather({"city": city, "lang": lang})
+    w = weather["data"]
+    aqi = _safe_call(get_air_quality, {"city": city, "lang": lang})
+    load = _safe_call(get_load_shedding_risk, {"city": city, "lang": lang})
+    prayer = _safe_call(get_prayer_times, {"city": city, "lang": lang})
+    traffic = None
+    traffic_area = area or ("Farmgate" if w["city"].lower() == "dhaka" else None)
+    if traffic_area:
+        traffic = _safe_call(get_traffic, {"area": traffic_area, "lang": lang})
+
+    rain_prob = None
+    if w.get("forecast"):
+        rain_prob = w["forecast"][0].get("rain_probability_percent")
+    recommendations: list[str] = []
+    if rain_prob is not None and rain_prob >= 50:
+        recommendations.append("Carry an umbrella/raincoat; rain is likely today.")
+    if (w.get("temperature_c") or 0) >= 34:
+        recommendations.append("Very hot: hydrate, avoid midday sun, light clothing.")
+    if aqi and (aqi["data"].get("us_aqi") or 0) > 150:
+        recommendations.append("Air is unhealthy: wear a mask outdoors, limit exertion.")
+    if load and load["data"]["risk_score_0_100"] >= 55:
+        recommendations.append(
+            "Charge devices before the evening peak; load-shedding risk is elevated."
+        )
+    if traffic and traffic["data"]["level"] in ("heavy", "severe"):
+        recommendations.append(
+            f"Traffic around {traffic['data']['area']} is {traffic['data']['level']}; "
+            "leave early or use metro rail."
+        )
+    if not recommendations:
+        recommendations.append("Conditions look manageable; have a good day.")
+
+    risk_parts = []
+    if load:
+        risk_parts.append(load["data"]["risk_score_0_100"])
+    if aqi and aqi["data"].get("us_aqi") is not None:
+        risk_parts.append(min(100, aqi["data"]["us_aqi"] / 3))
+    if rain_prob is not None:
+        risk_parts.append(rain_prob * 0.7)
+    if traffic:
+        risk_parts.append(traffic["data"]["congestion_index_0_1"] * 100)
+    overall = round(sum(risk_parts) / len(risk_parts)) if risk_parts else 20
+    level = _score_level(overall)
+
+    timeline = []
+    if prayer:
+        times = prayer["data"]["times"]
+        timeline = [
+            {"time": times.get("Fajr"), "event": "Fajr"},
+            {"time": (w["forecast"][0].get("sunrise") or "")[-5:] or None,
+             "event": "Sunrise"},
+            {"time": times.get("Dhuhr"), "event": "Dhuhr"},
+            {"time": times.get("Asr"), "event": "Asr"},
+            {"time": times.get("Maghrib"), "event": "Maghrib (sunset)"},
+            {"time": times.get("Isha"), "event": "Isha"},
+        ]
+        timeline = [t for t in timeline if t["time"]]
+
+    data = {
+        "city": w["city"],
+        "date": now_dhaka().date().isoformat(),
+        "overall_risk_score_0_100": overall,
+        "overall_risk_level": level,
+        "weather": {k: w.get(k) for k in
+                    ("temperature_c", "feels_like_c", "humidity_percent", "condition")},
+        "rain_probability_percent": rain_prob,
+        "air_quality": aqi["data"] if aqi else None,
+        "load_shedding": load["data"] if load else None,
+        "traffic": traffic["data"] if traffic else None,
+        "prayer_times": prayer["data"]["times"] if prayer else None,
+        "timeline": timeline,
+        "recommendations": recommendations,
+    }
+    summary = pick(
+        lang,
+        f"Day plan for {w['city']}: {w['temperature_c']}°C, overall risk "
+        f"{level} ({overall}/100). Top tip: {recommendations[0]}",
+        f"{w['city']}র দিনের পরিকল্পনা: {w['temperature_c']}°C, সামগ্রিক ঝুঁকি "
+        f"{level} ({overall}/100)। পরামর্শ: {recommendations[0]}",
+        f"{w['city']} er day plan: {w['temperature_c']}°C, overall risk "
+        f"{level} ({overall}/100). Top tip: {recommendations[0]}",
+    )
+    labels = sorted(set(weather["labels"]) | {"estimate"})
+    return _envelope(
+        "plan_my_day", lang, summary, data,
+        source="BD Civic Smart Agent composite (weather/AQI/load-shedding/prayer/traffic)",
+        labels=labels,
+        disclaimer=(
+            "Composite estimate combining live weather/AQI where available with "
+            "labelled estimate/simulated inputs; not an official advisory."
+        ),
+    )
+
+
+def is_safe_to_travel(args: dict) -> dict:
+    """Travel safety verdict between two places (weather/flood/traffic)."""
+    lang = normalize_lang(args.get("lang"))
+    from_city = _require_str(args, "from_city")
+    to_city = _require_str(args, "to_city")
+    dest_weather = get_weather({"city": to_city, "lang": lang})
+    origin_weather = _safe_call(get_weather, {"city": from_city, "lang": lang})
+    flood = _safe_call(get_flood_risk, {"district": to_city, "lang": lang})
+    route = None
+    from_area = _optional_str(args, "from_area")
+    to_area = _optional_str(args, "to_area")
+    if from_area and to_area:
+        route = _safe_call(
+            plan_route_dhaka,
+            {"from_area": from_area, "to_area": to_area, "lang": lang},
+        )
+
+    factors: list[dict] = []
+    score = 10.0
+    rain_prob = None
+    if dest_weather["data"].get("forecast"):
+        rain_prob = dest_weather["data"]["forecast"][0].get(
+            "rain_probability_percent"
+        )
+    if rain_prob is not None:
+        score += rain_prob * 0.35
+        factors.append({"factor": "rain_probability_percent", "value": rain_prob})
+    if flood:
+        score += flood["data"]["risk_score_0_100"] * 0.45
+        factors.append(
+            {"factor": "flood_risk_score", "value": flood["data"]["risk_score_0_100"]}
+        )
+    condition = str(dest_weather["data"].get("condition", "")).lower()
+    if "thunderstorm" in condition or "heavy rain" in condition:
+        score += 20
+        factors.append({"factor": "severe_weather", "value": condition})
+    if route:
+        eta = route["data"].get("eta_minutes") or 0
+        score += min(15, eta / 6)
+        factors.append({"factor": "dhaka_route_eta_minutes", "value": eta})
+    score = max(2, min(97, round(score)))
+    verdict = "safe" if score < 35 else "caution" if score < 65 else "avoid"
+    advice = {
+        "safe": "Travel looks fine; still check official weather bulletins.",
+        "caution": "Travel with care: allow extra time, avoid flooded/low roads, "
+                   "keep emergency numbers (999) handy.",
+        "avoid": "Consider postponing: conditions look risky. Follow BMD/FFWC "
+                 "bulletins and local administration advice.",
+    }[verdict]
+    data = {
+        "from_city": origin_weather["data"]["city"] if origin_weather else from_city,
+        "to_city": dest_weather["data"]["city"],
+        "verdict": verdict,
+        "risk_score_0_100": score,
+        "risk_level": _score_level(score),
+        "factors": factors,
+        "destination_weather": dest_weather["data"],
+        "flood_risk": flood["data"] if flood else None,
+        "dhaka_route": route["data"] if route else None,
+        "advice": advice,
+        "emergency_number": "999",
+    }
+    summary = pick(
+        lang,
+        f"Travel {data['from_city']} → {data['to_city']}: {verdict} "
+        f"(risk {score}/100). {advice}",
+        f"{data['from_city']} থেকে {data['to_city']} যাত্রা: {verdict} "
+        f"(ঝুঁকি {score}/100)। {advice}",
+        f"{data['from_city']} theke {data['to_city']} travel: {verdict} "
+        f"(risk {score}/100). {advice}",
+    )
+    return _envelope(
+        "is_safe_to_travel", lang, summary, data,
+        source="BD Civic Smart Agent composite (weather/flood/traffic estimates)",
+        labels=["estimate"],
+        disclaimer=(
+            "Estimate only, not an official travel advisory. For flood/storm "
+            "safety follow BMD (bmd.gov.bd) and FFWC (ffwc.gov.bd)."
+        ),
+    )
+
+
+def farmer_advisory(args: dict) -> dict:
+    """Farmer advisory: weather + flood + sample market prices + actions."""
+    lang = normalize_lang(args.get("lang"))
+    district = _require_str(args, "district")
+    crop = _optional_str(args, "crop")
+    weather = get_weather({"city": district, "lang": lang})
+    w = weather["data"]
+    flood = _safe_call(get_flood_risk, {"district": district, "lang": lang})
+    prices = _safe_call(get_market_prices, {"lang": lang})
+    rain_prob = None
+    rain_mm = None
+    if w.get("forecast"):
+        rain_prob = w["forecast"][0].get("rain_probability_percent")
+        rain_mm = w["forecast"][0].get("rain_mm")
+
+    actions: list[str] = []
+    if rain_prob is not None and rain_prob >= 60:
+        actions.append(
+            "Rain likely: delay fertilizer/pesticide spraying until after rain; "
+            "ensure field drainage channels are clear."
+        )
+    elif rain_prob is not None and rain_prob <= 20:
+        actions.append(
+            "Dry spell likely: plan irrigation, preferably early morning/evening "
+            "to reduce evaporation."
+        )
+    if (w.get("temperature_c") or 0) >= 34:
+        actions.append("Heat stress risk: extra water for livestock, shade for seedlings.")
+    if flood and flood["data"]["risk_score_0_100"] >= 55:
+        actions.append(
+            "Flood risk elevated: harvest mature crops early if possible, move "
+            "seeds/fertilizer and livestock to higher ground."
+        )
+    if crop and crop.lower() in ("rice", "paddy", "ধান", "dhan"):
+        actions.append(
+            "Paddy: maintain 2-5 cm standing water in vegetative stage; "
+            "watch for blast disease in humid weather."
+        )
+    if not actions:
+        actions.append("Normal field work can continue; monitor weather daily.")
+
+    relevant_prices = []
+    if prices:
+        wanted = ("rice", "onion", "potato", "egg", "fertilizer")
+        relevant_prices = [
+            p for p in prices["data"]["items"]
+            if any(k in p["item"].lower() for k in wanted)
+        ][:5]
+    score = 20
+    if flood:
+        score = round((score + flood["data"]["risk_score_0_100"]) / 2)
+    if rain_prob is not None:
+        score = round((score + rain_prob) / 2)
+    data = {
+        "district": w["city"],
+        "crop": crop,
+        "risk_score_0_100": score,
+        "risk_level": _score_level(score),
+        "weather": {k: w.get(k) for k in
+                    ("temperature_c", "humidity_percent", "condition")},
+        "rain_probability_percent": rain_prob,
+        "forecast_rain_mm_today": rain_mm,
+        "flood_risk": flood["data"] if flood else None,
+        "sample_market_prices": relevant_prices,
+        "recommended_actions": actions,
+    }
+    summary = pick(
+        lang,
+        f"Farmer advisory for {w['city']}"
+        + (f" ({crop})" if crop else "")
+        + f": risk {_score_level(score)} ({score}/100). {actions[0]}",
+        f"{w['city']}র কৃষি পরামর্শ: ঝুঁকি {_score_level(score)} ({score}/100)। "
+        f"{actions[0]}",
+        f"{w['city']} er farmer advisory"
+        + (f" ({crop})" if crop else "")
+        + f": risk {_score_level(score)} ({score}/100). {actions[0]}",
+    )
+    return _envelope(
+        "farmer_advisory", lang, summary, data,
+        source="BD Civic Smart Agent composite (weather/flood/sample prices)",
+        labels=["estimate", "sample"],
+        disclaimer=(
+            "General guidance from weather/flood estimates and SAMPLE prices; "
+            "not a substitute for local agriculture officers (DAE) or BMD/FFWC "
+            "bulletins."
+        ),
+    )
+
+
+def exam_day_assistant(args: dict) -> dict:
+    """Exam-day plan: exam guidance + weather + traffic + checklist."""
+    lang = normalize_lang(args.get("lang"))
+    exam = _require_str(args, "exam")
+    city = _optional_str(args, "city") or "Dhaka"
+    area = _optional_str(args, "area")
+    info = get_exam_info({"exam": exam, "lang": lang})
+    weather = _safe_call(get_weather, {"city": city, "lang": lang})
+    traffic = None
+    traffic_area = area or ("Farmgate" if city.lower() == "dhaka" else None)
+    if traffic_area:
+        traffic = _safe_call(get_traffic, {"area": traffic_area, "lang": lang})
+    load = _safe_call(get_load_shedding_risk, {"city": city, "lang": lang})
+
+    leave_early = 30
+    if traffic:
+        leave_early += round(traffic["data"]["congestion_index_0_1"] * 45)
+    rain_prob = None
+    if weather and weather["data"].get("forecast"):
+        rain_prob = weather["data"]["forecast"][0].get("rain_probability_percent")
+        if rain_prob is not None and rain_prob >= 50:
+            leave_early += 20
+    checklist = [
+        "Admit card + registration card (originals)",
+        "2-3 black ballpoint pens, pencil, eraser, scale, calculator if allowed",
+        "Water bottle and light breakfast",
+        "Reach the centre at least 30 minutes before the exam",
+        "Mobile phone: check centre rules - usually not allowed inside",
+    ]
+    if rain_prob is not None and rain_prob >= 50:
+        checklist.append("Umbrella/raincoat and a plastic folder for documents (rain likely)")
+    if load and load["data"]["risk_score_0_100"] >= 55:
+        checklist.append("Charge phone/torch tonight; load-shedding risk is elevated")
+
+    score = 25
+    if traffic:
+        score = round((score + traffic["data"]["congestion_index_0_1"] * 100) / 2)
+    if rain_prob is not None:
+        score = round((score + rain_prob) / 2)
+    data = {
+        "exam": info["data"]["exam"],
+        "city": city,
+        "risk_score_0_100": score,
+        "risk_level": _score_level(score),
+        "leave_early_minutes": leave_early,
+        "exam_info": info["data"],
+        "weather": weather["data"] if weather else None,
+        "traffic": traffic["data"] if traffic else None,
+        "load_shedding": load["data"] if load else None,
+        "checklist": checklist,
+    }
+    summary = pick(
+        lang,
+        f"{info['data']['exam']} exam-day plan for {city}: leave ~{leave_early} "
+        f"minutes earlier than usual; risk {_score_level(score)} ({score}/100). "
+        "Verify the routine with your official board.",
+        f"{city}তে {info['data']['exam']} পরীক্ষার দিনের পরিকল্পনা: স্বাভাবিকের "
+        f"চেয়ে ~{leave_early} মিনিট আগে বের হোন। রুটিন বোর্ড থেকে যাচাই করুন।",
+        f"{city} te {info['data']['exam']} exam-day plan: normal er cheye "
+        f"~{leave_early} min age ber how. Routine official board theke verify koro.",
+    )
+    return _envelope(
+        "exam_day_assistant", lang, summary, data,
+        source="BD Civic Smart Agent composite (exam guidance/weather/traffic)",
+        labels=["estimate", "guidance"],
+        disclaimer=(
+            "Guidance only: exam routines and centre rules change - always "
+            "verify with your education board and admit card."
+        ),
+    )
+
+
+# ---------------------------------------------------------------------------
+# Alert tools (rules engine in alerts.py)
+# ---------------------------------------------------------------------------
+
+def check_alerts_tool(args: dict) -> dict:
+    lang = normalize_lang(args.get("lang"))
+    from .alerts import check_alerts
+
+    deliver = bool(args.get("deliver", False))
+    rules = args.get("rules")
+    if rules is not None and not isinstance(rules, list):
+        raise ValueError("'rules' must be a list of alert rule objects")
+    result = check_alerts(deliver=deliver, rules=rules)
+    triggered = result.get("triggered") or [
+        r for r in result.get("results", []) if r.get("triggered")
+    ]
+    summary = pick(
+        lang,
+        f"Checked {result.get('checked', 0)} alert rule(s); "
+        f"{len(triggered)} triggered.",
+        f"{result.get('checked', 0)}টি অ্যালার্ট নিয়ম যাচাই করা হয়েছে; "
+        f"{len(triggered)}টি ট্রিগার হয়েছে।",
+        f"{result.get('checked', 0)} ta alert rule check kora hoyeche; "
+        f"{len(triggered)} ta trigger hoyeche.",
+    )
+    return _envelope(
+        "check_alerts", lang, summary, result,
+        source="BD Civic alert rules engine (local SQLite subscriptions)",
+        labels=["estimate"],
+        disclaimer=(
+            "Alerts evaluate estimate/simulated inputs where labelled; they are "
+            "not official warnings. Follow BMD/FFWC for safety decisions."
+        ),
+    )
+
+
+def subscribe_alert_tool(args: dict) -> dict:
+    lang = normalize_lang(args.get("lang"))
+    from .alerts import create_subscription
+
+    threshold = args.get("threshold")
+    if not isinstance(threshold, (int, float)) or isinstance(threshold, bool):
+        raise ValueError("'threshold' is required and must be a number")
+    sub = create_subscription(
+        metric=_require_str(args, "metric"),
+        place=_require_str(args, "place"),
+        threshold=float(threshold),
+        operator=_optional_str(args, "operator") or ">=",
+        channel=_optional_str(args, "channel") or "none",
+        target=_optional_str(args, "target") or "",
+        lang=lang,
+    )
+    summary = pick(
+        lang,
+        f"Alert subscription #{sub['id']} created: {sub['metric']} for "
+        f"{sub['place']} {sub['operator']} {sub['threshold']} via {sub['channel']}.",
+        f"অ্যালার্ট সাবস্ক্রিপশন #{sub['id']} তৈরি হয়েছে: {sub['place']}র জন্য "
+        f"{sub['metric']} {sub['operator']} {sub['threshold']}।",
+        f"Alert subscription #{sub['id']} banano hoyeche: {sub['place']} er "
+        f"{sub['metric']} {sub['operator']} {sub['threshold']} via {sub['channel']}.",
+    )
+    return _envelope(
+        "subscribe_alert", lang, summary, {"subscription": sub},
+        source="BD Civic alert rules engine (local SQLite subscriptions)",
+        labels=[],
+        disclaimer="Stored locally only; run check_alerts to evaluate/deliver.",
+        is_live=False,
+        confidence=1.0,
+    )
+
+
+def list_alert_subscriptions_tool(args: dict) -> dict:
+    lang = normalize_lang(args.get("lang"))
+    from .alerts import list_subscriptions
+
+    subs = list_subscriptions()
+    summary = pick(
+        lang,
+        f"{len(subs)} alert subscription(s) stored locally.",
+        f"স্থানীয়ভাবে {len(subs)}টি অ্যালার্ট সাবস্ক্রিপশন আছে।",
+        f"Local e {len(subs)} ta alert subscription ache.",
+    )
+    return _envelope(
+        "list_alert_subscriptions", lang, summary,
+        {"count": len(subs), "subscriptions": subs},
+        source="BD Civic alert rules engine (local SQLite subscriptions)",
+        labels=[],
+        disclaimer="Local data only; targets may contain webhook URLs/chat IDs.",
+        is_live=False,
+        confidence=1.0,
+    )
+
+
+# ---------------------------------------------------------------------------
+# Community data packs (optional, env BD_CIVIC_DATA_PACKS)
+# ---------------------------------------------------------------------------
+
+def _pack_data() -> dict:
+    """Merged community data-pack content; empty dict when no packs set."""
+    try:
+        from .datapacks import load_packs
+
+        return load_packs()
+    except Exception:
+        return {}
+
+
+def _merge_pack_items(builtin: list[dict], pack_items: list[dict], key: str) -> list[dict]:
+    """Pack entries override builtin entries with the same key value."""
+    merged = {str(item.get(key, "")).lower(): item for item in builtin}
+    for item in pack_items or []:
+        merged[str(item.get(key, "")).lower()] = item
+    return list(merged.values())
 
 # ---------------------------------------------------------------------------
 # Registry
@@ -1203,12 +1770,104 @@ TOOLS: dict[str, dict[str, Any]] = {
         ),
         "handler": get_market_prices,
     },
+    "plan_my_day": {
+        "description": "Smart Agent: composite day plan for a city - weather, air "
+                       "quality, load-shedding risk, prayer times, traffic, "
+                       "timeline and recommendations with an overall risk score.",
+        "inputSchema": _schema(
+            {"city": _str("City or district, e.g. Dhaka"),
+             "area": _str("Optional Dhaka area for traffic, e.g. Farmgate")},
+            ["city"],
+        ),
+        "handler": plan_my_day,
+    },
+    "is_safe_to_travel": {
+        "description": "Smart Agent: travel safety verdict (safe/caution/avoid) "
+                       "between two places from weather, flood risk and optional "
+                       "Dhaka route ETA.",
+        "inputSchema": _schema(
+            {"from_city": _str("Origin city/district"),
+             "to_city": _str("Destination city/district"),
+             "from_area": _str("Optional Dhaka start area"),
+             "to_area": _str("Optional Dhaka destination area")},
+            ["from_city", "to_city"],
+        ),
+        "handler": is_safe_to_travel,
+    },
+    "farmer_advisory": {
+        "description": "Smart Agent: farmer advisory for a district - weather, "
+                       "flood risk, sample market prices and field actions.",
+        "inputSchema": _schema(
+            {"district": _str("District name, e.g. Rangpur"),
+             "crop": _str("Optional crop, e.g. rice/paddy")},
+            ["district"],
+        ),
+        "handler": farmer_advisory,
+    },
+    "exam_day_assistant": {
+        "description": "Smart Agent: exam-day plan (SSC/HSC/JSC/PSC) with weather, "
+                       "traffic, leave-early minutes and a checklist.",
+        "inputSchema": _schema(
+            {"exam": {"type": "string", "enum": ["SSC", "HSC", "JSC", "PSC"],
+                      "description": "Exam name"},
+             "city": _str("Optional city (default Dhaka)"),
+             "area": _str("Optional Dhaka area for traffic")},
+            ["exam"],
+        ),
+        "handler": exam_day_assistant,
+    },
+    "check_alerts": {
+        "description": "Evaluate alert subscriptions (flood/load-shedding/AQI/"
+                       "temperature/traffic thresholds); optionally deliver "
+                       "triggered alerts via webhook/Telegram.",
+        "inputSchema": _schema(
+            {"deliver": {"type": "boolean", "default": False,
+                         "description": "Deliver triggered alerts"},
+             "rules": {"type": "array", "items": {"type": "object"},
+                       "description": "Optional inline rules instead of stored subscriptions"}}
+        ),
+        "handler": check_alerts_tool,
+    },
+    "subscribe_alert": {
+        "description": "Create a local alert subscription: metric + place + "
+                       "threshold, delivered via webhook/Telegram/none on check.",
+        "inputSchema": _schema(
+            {"metric": {"type": "string",
+                        "enum": ["flood_risk", "load_shedding_risk", "aqi",
+                                 "temperature_c", "traffic_congestion"],
+                        "description": "Metric to watch"},
+             "place": _str("City/district (or Dhaka area for traffic)"),
+             "threshold": {"type": "number", "description": "Threshold value"},
+             "operator": {"type": "string", "enum": [">=", ">", "<=", "<"],
+                          "default": ">="},
+             "channel": {"type": "string",
+                         "enum": ["webhook", "telegram", "none"], "default": "none"},
+             "target": _str("Webhook URL or Telegram chat ID")},
+            ["metric", "place", "threshold"],
+        ),
+        "handler": subscribe_alert_tool,
+    },
+    "list_alert_subscriptions": {
+        "description": "List locally stored alert subscriptions.",
+        "inputSchema": _schema({}),
+        "handler": list_alert_subscriptions_tool,
+    }
 }
+
+
+def _custom_pack_tools() -> dict[str, dict]:
+    """Custom tools contributed by community data packs (name -> spec)."""
+    custom: dict[str, dict] = {}
+    for tool in _pack_data().get("custom_tools", []) or []:
+        name = tool.get("name")
+        if isinstance(name, str) and name not in TOOLS and name not in custom:
+            custom[name] = tool
+    return custom
 
 
 def list_tools() -> list[dict]:
     """Return MCP tool descriptors for every registered tool."""
-    return [
+    tools = [
         {
             "name": name,
             "description": spec["description"],
@@ -1216,6 +1875,17 @@ def list_tools() -> list[dict]:
         }
         for name, spec in TOOLS.items()
     ]
+    for name, tool in _custom_pack_tools().items():
+        tools.append(
+            {
+                "name": name,
+                "description": tool.get(
+                    "description", "Community data-pack tool"
+                ),
+                "inputSchema": _schema({}),
+            }
+        )
+    return tools
 
 
 def call_tool(name: str, arguments: dict | None = None) -> dict:
@@ -1223,14 +1893,32 @@ def call_tool(name: str, arguments: dict | None = None) -> dict:
 
     Raises ValueError for unknown tools or invalid input.
     """
-    if name not in TOOLS:
-        raise ValueError(
-            f"Unknown tool {name!r}. Available tools: {', '.join(sorted(TOOLS))}"
-        )
     if arguments is None:
         arguments = {}
     if not isinstance(arguments, dict):
         raise ValueError("tool arguments must be an object")
+    if name not in TOOLS:
+        custom = _custom_pack_tools().get(name)
+        if custom is None:
+            available = sorted(set(TOOLS) | set(_custom_pack_tools()))
+            raise ValueError(
+                f"Unknown tool {name!r}. Available tools: {', '.join(available)}"
+            )
+        lang = normalize_lang(arguments.get("lang"))
+        result = _envelope(
+            name,
+            lang,
+            str(custom.get("summary") or custom.get("description") or name),
+            custom.get("data") if isinstance(custom.get("data"), dict) else {},
+            source="Community data pack (BD_CIVIC_DATA_PACKS)",
+            labels=["community-data-pack", "sample"],
+            disclaimer=(
+                "Community-contributed data-pack content; verify before "
+                "relying on it."
+            ),
+        )
+        json.dumps(result)
+        return result
     result = TOOLS[name]["handler"](dict(arguments))
     json.dumps(result)  # guarantee JSON-serializability for transports
     return result

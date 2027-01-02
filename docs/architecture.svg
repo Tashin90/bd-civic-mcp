@@ -30,7 +30,7 @@
 <text x="490.0" y="494" font-size="14" fill="#d7efe2" font-weight="normal" text-anchor="middle" font-family="'Segoe UI',Helvetica,Arial,sans-serif">pip install .[api]</text>
 <text x="490.0" y="516" font-size="14" fill="#d7efe2" font-weight="normal" text-anchor="middle" font-family="'Segoe UI',Helvetica,Arial,sans-serif">/docs playground</text>
 <rect x="700" y="200" width="360" height="210" rx="14" fill="#f42a41"/>
-<text x="880.0" y="234" font-size="18" fill="#ffffff" font-weight="700" text-anchor="middle" font-family="'Segoe UI',Helvetica,Arial,sans-serif">12 Civic Tools (shared core)</text>
+<text x="880.0" y="234" font-size="18" fill="#ffffff" font-weight="700" text-anchor="middle" font-family="'Segoe UI',Helvetica,Arial,sans-serif">19 Civic + Smart Agent Tools (shared core)</text>
 <text x="880.0" y="262" font-size="14" fill="#ffe3e7" font-weight="normal" text-anchor="middle" font-family="'Segoe UI',Helvetica,Arial,sans-serif">get_weather · get_air_quality</text>
 <text x="880.0" y="284" font-size="14" fill="#ffe3e7" font-weight="normal" text-anchor="middle" font-family="'Segoe UI',Helvetica,Arial,sans-serif">get_load_shedding_risk · get_traffic</text>
 <text x="880.0" y="306" font-size="14" fill="#ffe3e7" font-weight="normal" text-anchor="middle" font-family="'Segoe UI',Helvetica,Arial,sans-serif">plan_route_dhaka · get_flood_risk</text>
