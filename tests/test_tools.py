@@ -12,6 +12,9 @@ EXPECTED_TOOLS = {
     "plan_route_dhaka", "get_flood_risk", "get_prayer_times", "get_exam_info",
     "search_district", "get_emergency_numbers", "get_bus_routes_dhaka",
     "get_market_prices",
+    "plan_my_day", "is_safe_to_travel", "farmer_advisory",
+    "exam_day_assistant", "check_alerts", "subscribe_alert",
+    "list_alert_subscriptions",
 }
 
 
@@ -55,17 +58,18 @@ WEATHER_PAYLOAD = {
 
 def assert_envelope(result, tool):
     assert result["tool"] == tool
-    for key in ("lang", "summary", "data", "source", "labels", "disclaimer"):
+    for key in ("lang", "summary", "data", "source", "labels", "disclaimer",
+                "provenance"):
         assert key in result
     assert isinstance(result["summary"], str) and result["summary"]
 
 
 # --- registry ---------------------------------------------------------------
 
-def test_registry_has_12_tools_with_schemas():
+def test_registry_has_19_tools_with_schemas():
     assert set(TOOLS) == EXPECTED_TOOLS
     descriptors = list_tools()
-    assert len(descriptors) == 12
+    assert len(descriptors) == 19
     for descriptor in descriptors:
         assert descriptor["description"]
         schema = descriptor["inputSchema"]

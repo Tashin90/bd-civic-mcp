@@ -15,7 +15,7 @@ import urllib.error
 import urllib.request
 from typing import Any
 
-USER_AGENT = "bd-civic-mcp/0.1.0 (+https://github.com/Tashin90/bd-civic-mcp)"
+USER_AGENT = "bd-civic-mcp/0.2.0 (+https://github.com/Tashin90/bd-civic-mcp)"
 DEFAULT_TIMEOUT = 8.0
 DEFAULT_CACHE_TTL = 600.0  # 10 minutes
 

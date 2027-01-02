@@ -162,6 +162,20 @@ const FALLBACK_TOOLS = [
     inputSchema: { type: "object", properties: { from: strProp("Optional start stop/area"), to: strProp("Optional destination stop/area"), query: strProp("Optional keyword (route name or stop)"), lang: LANG_PROP } } },
   { name: "get_market_prices", description: "Daily market prices for essential items.",
     inputSchema: { type: "object", properties: { item: strProp("Item or category", "rice"), lang: LANG_PROP } } },
+  { name: "plan_my_day", description: "Smart Agent: composite day plan (weather, AQI, load-shedding, prayer, traffic).",
+    inputSchema: { type: "object", properties: { city: strProp("City or district", "Dhaka"), area: strProp("Optional Dhaka area", "Farmgate"), lang: LANG_PROP }, required: ["city"] } },
+  { name: "is_safe_to_travel", description: "Smart Agent: travel safety verdict between two places.",
+    inputSchema: { type: "object", properties: { from_city: strProp("Origin", "Dhaka"), to_city: strProp("Destination", "Sylhet"), lang: LANG_PROP }, required: ["from_city", "to_city"] } },
+  { name: "farmer_advisory", description: "Smart Agent: farmer advisory for a district.",
+    inputSchema: { type: "object", properties: { district: strProp("District", "Rangpur"), crop: strProp("Crop, e.g. rice", "rice"), lang: LANG_PROP }, required: ["district"] } },
+  { name: "exam_day_assistant", description: "Smart Agent: exam-day plan with checklist.",
+    inputSchema: { type: "object", properties: { exam: { type: "string", enum: ["SSC", "HSC", "JSC", "PSC"], description: "Exam name" }, city: strProp("City", "Dhaka"), lang: LANG_PROP }, required: ["exam"] } },
+  { name: "check_alerts", description: "Evaluate alert subscriptions; optionally deliver triggered alerts.",
+    inputSchema: { type: "object", properties: { deliver: { type: "boolean", default: false, description: "Deliver triggered alerts" }, lang: LANG_PROP } } },
+  { name: "subscribe_alert", description: "Create a local alert subscription (webhook/Telegram/none).",
+    inputSchema: { type: "object", properties: { metric: { type: "string", enum: ["flood_risk", "load_shedding_risk", "aqi", "temperature_c", "traffic_congestion"], description: "Metric" }, place: strProp("City/district/area", "Sunamganj"), threshold: { type: "number", description: "Threshold" }, channel: { type: "string", enum: ["webhook", "telegram", "none"], description: "Channel" }, target: strProp("Webhook URL or Telegram chat ID"), lang: LANG_PROP }, required: ["metric", "place", "threshold"] } },
+  { name: "list_alert_subscriptions", description: "List locally stored alert subscriptions.",
+    inputSchema: { type: "object", properties: { lang: LANG_PROP } } },
 ];
 
 /* Example chips. Values are matched to form fields by candidate names so
@@ -171,6 +185,10 @@ const EXAMPLES = {
   traffic: { tool: "get_traffic", values: [[["area", "location", "zone", "name", "city"], "Mirpur-10"]] },
   district: { tool: "search_district", values: [[["query", "q", "name", "district"], "Sylhet"]] },
   emergency: { tool: "get_emergency_numbers", values: [] },
+  planday: { tool: "plan_my_day", values: [[["city"], "Dhaka"], [["area"], "Farmgate"]] },
+  travel: { tool: "is_safe_to_travel", values: [[["from_city"], "Dhaka"], [["to_city"], "Sylhet"]] },
+  farmer: { tool: "farmer_advisory", values: [[["district"], "Rangpur"], [["crop"], "rice"]] },
+  alerts: { tool: "check_alerts", values: [] },
   route: {
     tool: "plan_route_dhaka",
     values: [

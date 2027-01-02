@@ -41,7 +41,8 @@
       <p data-i18n="heroText">
         Pick a tool, fill the form generated from its MCP input schema, and run it
         against the live API. The same tools plug into any MCP client
-        (Claude Desktop, Cursor, …) over stdio.
+        (Claude Desktop, Cursor, …) over stdio — or remotely over HTTP at
+        <code>POST /mcp</code> when this API is hosted (optional API key).
       </p>
       <p class="honesty-note">
         <strong data-i18n="honestyTitle">Honest data labels:</strong>
@@ -58,6 +59,10 @@
         <button type="button" class="chip" data-example="district">🗺 District · Sylhet</button>
         <button type="button" class="chip" data-example="emergency">🆘 Emergency numbers</button>
         <button type="button" class="chip" data-example="route">🧭 Route · Shahbagh → Uttara</button>
+        <button type="button" class="chip" data-example="planday">🧠 Plan my day · Dhaka</button>
+        <button type="button" class="chip" data-example="travel">✈️ Safe to travel? · Dhaka → Sylhet</button>
+        <button type="button" class="chip" data-example="farmer">🌾 Farmer advisory · Rangpur</button>
+        <button type="button" class="chip" data-example="alerts">🔔 Check alerts</button>
       </div>
     </section>
 
@@ -136,7 +141,10 @@
 curl -X POST http://localhost:8000/api/tools/get_weather \
   -H "Content-Type: application/json" \
   -d '{"arguments": {"city": "Dhaka"}}'
-curl "http://localhost:8000/api/traffic?area=Mirpur-10"</pre>
+curl "http://localhost:8000/api/traffic?area=Mirpur-10"
+# Remote MCP (JSON-RPC over HTTP):
+curl -X POST http://localhost:8000/mcp -H "Content-Type: application/json" \
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'</pre>
       </div>
     </section>
 

@@ -53,7 +53,7 @@ def test_ping():
 
 def test_tools_list():
     tools_list = rpc("tools/list")["result"]["tools"]
-    assert len(tools_list) == 12
+    assert len(tools_list) == 19
     assert all("inputSchema" in tool for tool in tools_list)
 
 
@@ -108,7 +108,7 @@ def test_serve_stdio_loop_and_parse_error():
     assert len(lines) == 3  # ping, parse error, tools/list (notification silent)
     assert lines[0]["id"] == 1
     assert lines[1]["error"]["code"] == -32700
-    assert len(lines[2]["result"]["tools"]) == 12
+    assert len(lines[2]["result"]["tools"]) == 19
 
 
 def test_subprocess_python_dash_m():
@@ -131,6 +131,6 @@ def test_subprocess_python_dash_m():
     responses = [json.loads(line) for line in proc.stdout.splitlines()]
     assert [r["id"] for r in responses] == [1, 2, 3]
     assert responses[0]["result"]["serverInfo"]["name"] == "bd-civic-mcp"
-    assert len(responses[1]["result"]["tools"]) == 12
+    assert len(responses[1]["result"]["tools"]) == 19
     numbers = responses[2]["result"]["structuredContent"]["data"]["numbers"]
     assert any(entry["number"] == "999" for entry in numbers)

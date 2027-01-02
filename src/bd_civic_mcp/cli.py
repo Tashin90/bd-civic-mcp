@@ -64,6 +64,55 @@ def build_parser() -> argparse.ArgumentParser:
     bus.add_argument("query", nargs="?", help="keyword (route name or stop)")
     prices = add("prices", "sample essential-commodity prices (BDT)")
     prices.add_argument("item", nargs="?", help="item, e.g. rice (omit for all)")
+    plan = add("plan-day", "Smart Agent: composite day plan for a city")
+    plan.add_argument("city")
+    plan.add_argument("--area", help="Dhaka area for traffic")
+    travel = add("travel-safe", "Smart Agent: travel safety verdict")
+    travel.add_argument("from_city")
+    travel.add_argument("to_city")
+    travel.add_argument("--from-area", dest="from_area")
+    travel.add_argument("--to-area", dest="to_area")
+    farmer = add("farmer", "Smart Agent: farmer advisory for a district")
+    farmer.add_argument("district")
+    farmer.add_argument("--crop", help="crop name, e.g. rice")
+    exam_day = add("exam-day", "Smart Agent: exam-day plan")
+    exam_day.add_argument("exam")
+    exam_day.add_argument("--city", default="Dhaka")
+    exam_day.add_argument("--area", help="Dhaka area for traffic")
+
+    alerts = sub.add_parser("alerts", help="alert subscriptions (local SQLite)")
+    alerts_sub = alerts.add_subparsers(dest="alerts_command", required=True)
+    alerts_add = alerts_sub.add_parser("add", help="create an alert subscription")
+    _add_common(alerts_add)
+    alerts_add.add_argument(
+        "metric",
+        help="flood_risk|load_shedding_risk|aqi|temperature_c|traffic_congestion",
+    )
+    alerts_add.add_argument("place")
+    alerts_add.add_argument("threshold", type=float)
+    alerts_add.add_argument("--operator", default=">=")
+    alerts_add.add_argument("--channel", default="none",
+                            choices=["webhook", "telegram", "none"])
+    alerts_add.add_argument("--target", default="",
+                            help="webhook URL or Telegram chat ID")
+    alerts_list = alerts_sub.add_parser("list", help="list alert subscriptions")
+    _add_common(alerts_list)
+    alerts_check = alerts_sub.add_parser("check", help="evaluate alerts")
+    _add_common(alerts_check)
+    alerts_check.add_argument("--deliver", action="store_true",
+                              help="deliver triggered alerts")
+
+    packs = sub.add_parser("packs", help="community data packs")
+    packs_sub = packs.add_subparsers(dest="packs_command", required=True)
+    packs_list = packs_sub.add_parser("list", help="list loaded data packs")
+    _add_common(packs_list)
+    packs_list.add_argument("--dir", dest="packs_dir",
+                            help="data-pack directory (default $BD_CIVIC_DATA_PACKS)")
+    packs_validate = packs_sub.add_parser("validate", help="validate data packs")
+    _add_common(packs_validate)
+    packs_validate.add_argument("--dir", dest="packs_dir",
+                                help="data-pack directory (default $BD_CIVIC_DATA_PACKS)")
+
     add("tools", "list available MCP tools")
     sub.add_parser("serve", help="run the MCP stdio server")
     return parser
@@ -95,6 +144,19 @@ def _tool_call_for(args: argparse.Namespace) -> tuple[str, dict] | None:
                          "query": args.query, "lang": lang}),
         "prices": lambda: ("get_market_prices",
                            {"item": args.item, "lang": lang}),
+        "plan-day": lambda: ("plan_my_day",
+                             {"city": args.city, "area": args.area, "lang": lang}),
+        "travel-safe": lambda: ("is_safe_to_travel",
+                                {"from_city": args.from_city,
+                                 "to_city": args.to_city,
+                                 "from_area": args.from_area,
+                                 "to_area": args.to_area, "lang": lang}),
+        "farmer": lambda: ("farmer_advisory",
+                           {"district": args.district, "crop": args.crop,
+                            "lang": lang}),
+        "exam-day": lambda: ("exam_day_assistant",
+                             {"exam": args.exam, "city": args.city,
+                              "area": args.area, "lang": lang}),
     }
     builder = builders.get(args.command)
     return builder() if builder else None
@@ -127,6 +189,41 @@ def main(argv: list[str] | None = None) -> int:
             for tool in tools:
                 print(f"{tool['name']}: {tool['description']}")
         return 0
+
+    if args.command == "alerts":
+        from .alerts import check_alerts, create_subscription, list_subscriptions
+
+        try:
+            if args.alerts_command == "add":
+                result = {"subscription": create_subscription(
+                    metric=args.metric, place=args.place,
+                    threshold=args.threshold, operator=args.operator,
+                    channel=args.channel, target=args.target, lang=args.lang)}
+            elif args.alerts_command == "list":
+                subs = list_subscriptions()
+                result = {"count": len(subs), "subscriptions": subs}
+            else:
+                result = check_alerts(deliver=args.deliver)
+        except ValueError as exc:
+            print(f"error: {exc}", file=sys.stderr)
+            return 2
+        print(json.dumps(result, ensure_ascii=False, indent=2))
+        return 0
+    if args.command == "packs":
+        from .datapacks import list_packs, load_packs
+
+        if args.packs_command == "list":
+            packs = list_packs(args.packs_dir)
+            result = {"count": len(packs), "packs": packs}
+        else:
+            loaded = load_packs(args.packs_dir)
+            result = {
+                "packs": [p.get("name") for p in loaded.get("packs", [])],
+                "errors": loaded.get("errors", []),
+                "valid": not loaded.get("errors"),
+            }
+        print(json.dumps(result, ensure_ascii=False, indent=2))
+        return 0 if result.get("valid", True) else 2
 
     call = _tool_call_for(args)
     assert call is not None  # all remaining commands map to a tool

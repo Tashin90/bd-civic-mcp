@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="520" viewBox="0 0 920 520" role="img">
+  <rect width="920" height="520" rx="18" fill="#0b1f17"/>
+  <text x="40" y="58" font-size="30" fill="#ffffff" font-weight="800" font-family="'Segoe UI',Helvetica,Arial,sans-serif">🧠 Smart Agent Tools</text>
+  <text x="40" y="88" font-size="16" fill="#9fd8bb" font-family="'Segoe UI',Helvetica,Arial,sans-serif">Composite decisions with risk scores — en / বাংলা / banglish</text>
+  <g font-family="'Segoe UI',Helvetica,Arial,sans-serif">
+    <rect x="40" y="115" width="400" height="165" rx="14" fill="#123528" stroke="#1e5c43"/>
+    <text x="65" y="152" font-size="20" fill="#ffffff" font-weight="700">plan_my_day · Dhaka</text>
+    <text x="65" y="184" font-size="15" fill="#d9f2e4">22°C · overall risk moderate (32/100)</text>
+    <text x="65" y="212" font-size="14" fill="#9fd8bb">Weather + AQI + load-shedding + prayer + traffic</text>
+    <text x="65" y="240" font-size="14" fill="#ffd166">Top tip: wear a mask outdoors (AQI high)</text>
+
+    <rect x="480" y="115" width="400" height="165" rx="14" fill="#123528" stroke="#1e5c43"/>
+    <text x="505" y="152" font-size="20" fill="#ffffff" font-weight="700">is_safe_to_travel</text>
+    <text x="505" y="184" font-size="15" fill="#d9f2e4">Dhaka → Sylhet: safe (risk 28/100)</text>
+    <text x="505" y="212" font-size="14" fill="#9fd8bb">Rain + flood risk + route ETA factors</text>
+    <text x="505" y="240" font-size="14" fill="#7fd6ab">Verdict: safe / caution / avoid</text>
+
+    <rect x="40" y="305" width="400" height="165" rx="14" fill="#123528" stroke="#1e5c43"/>
+    <text x="65" y="342" font-size="20" fill="#ffffff" font-weight="700">farmer_advisory · Rangpur</text>
+    <text x="65" y="374" font-size="15" fill="#d9f2e4">Rice · risk low (13/100)</text>
+    <text x="65" y="402" font-size="14" fill="#9fd8bb">Irrigation / spraying / drainage actions</text>
+    <text x="65" y="430" font-size="14" fill="#ffd166">+ sample market prices</text>
+
+    <rect x="480" y="305" width="400" height="165" rx="14" fill="#123528" stroke="#1e5c43"/>
+    <text x="505" y="342" font-size="20" fill="#ffffff" font-weight="700">exam_day_assistant · SSC</text>
+    <text x="505" y="374" font-size="15" fill="#d9f2e4">Leave ~49 minutes earlier</text>
+    <text x="505" y="402" font-size="14" fill="#9fd8bb">Weather + traffic + checklist</text>
+    <text x="505" y="430" font-size="14" fill="#7fd6ab">Admit card · pens · water · umbrella</text>
+  </g>
+  <text x="40" y="500" font-size="13" fill="#6fae8d" font-family="'Segoe UI',Helvetica,Arial,sans-serif">Every result carries provenance: source · fetched_at · confidence · is_live / is_estimate</text>
+</svg>

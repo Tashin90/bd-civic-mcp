@@ -1,0 +1,6 @@
+include README.md CHANGELOG.md LICENSE
+include docs/*.md docs/*.svg
+include examples/data-packs/*.json examples/data-packs/*.yaml
+recursive-include dashboard *.html *.css *.js
+global-exclude *.pyc
+global-exclude __pycache__

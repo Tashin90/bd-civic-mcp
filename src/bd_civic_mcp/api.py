@@ -16,6 +16,11 @@ GET  /api/weather?city=Dhaka   convenience wrappers around single tools
 GET  /api/traffic?area=Mirpur-10
 GET  /api/district?q=Sylhet
 GET  /api/emergency
+POST /mcp                      Remote MCP (JSON-RPC 2.0 over HTTP, streamable basics)
+GET  /mcp                      MCP SSE stream (endpoint + keepalive events)
+GET  /api/alerts/subscriptions list alert subscriptions
+POST /api/alerts/subscriptions create an alert subscription
+POST /api/alerts/check         evaluate alerts, optionally deliver
 GET  /                         static dashboard (if the dashboard/ dir is found)
 
 Environment variables
@@ -46,7 +51,7 @@ from typing import Any
 try:
     from fastapi import FastAPI, HTTPException, Request
     from fastapi.middleware.cors import CORSMiddleware
-    from fastapi.responses import JSONResponse
+    from fastapi.responses import JSONResponse, Response, StreamingResponse
     from fastapi.staticfiles import StaticFiles
 except ImportError as exc:  # pragma: no cover - exercised only without the extra
     raise ImportError(
@@ -194,7 +199,8 @@ app.add_middleware(
     allow_origins=_cors_origins(),
     allow_credentials=False,
     allow_methods=["GET", "POST", "OPTIONS"],
-    allow_headers=["Content-Type", "X-API-Key", "X-Request-ID"],
+    allow_headers=["Content-Type", "X-API-Key", "X-Request-ID",
+                   "Authorization", "Mcp-Session-Id"],
 )
 
 
@@ -406,6 +412,147 @@ async def emergency(lang: str | None = None) -> dict[str, Any]:
         "arguments": arguments,
         "result": _call_tool("get_emergency_numbers", arguments),
     }
+
+
+
+
+# ---------------------------------------------------------------------------
+# Remote MCP transport (JSON-RPC 2.0 over HTTP + SSE basics)
+# ---------------------------------------------------------------------------
+
+def _check_mcp_auth(request: Request) -> None:
+    """Optional API key for remote MCP: X-API-Key or Authorization: Bearer."""
+    expected = os.environ.get("BD_CIVIC_API_KEY", "").strip()
+    if not expected:
+        return
+    provided = request.headers.get("x-api-key", "")
+    auth = request.headers.get("authorization", "")
+    if auth.lower().startswith("bearer "):
+        provided = provided or auth[7:].strip()
+    if not provided or not hmac.compare_digest(provided, expected):
+        raise HTTPException(
+            status_code=401,
+            detail="Missing or invalid API key (X-API-Key or Authorization: Bearer).",
+        )
+
+
+@app.post("/mcp", tags=["mcp"])
+async def mcp_post(request: Request):
+    """Remote MCP endpoint: single JSON-RPC message or a batch list.
+
+    Notifications (no id) return 202 with no body, per streamable-HTTP MCP.
+    This is code-ready hosting support; no public instance is claimed.
+    """
+    _check_mcp_auth(request)
+    _check_rate_limit(request)
+    try:
+        payload = await request.json()
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail="Body must be JSON-RPC 2.0 JSON.") from exc
+    from bd_civic_mcp.server import handle_message
+
+    if isinstance(payload, list):
+        responses = [r for r in (handle_message(m) for m in payload) if r is not None]
+        if not responses:
+            return Response(status_code=202)
+        return JSONResponse(content=responses)
+    response = handle_message(payload)
+    if response is None:
+        return Response(status_code=202)
+    return JSONResponse(content=response)
+
+
+@app.get("/mcp", tags=["mcp"])
+async def mcp_sse(request: Request):
+    """Server-Sent Events stream: endpoint announcement + keepalives."""
+    _check_mcp_auth(request)
+
+    async def event_stream():
+        import asyncio
+        import json as _json
+
+        yield (
+            "event: endpoint\n"
+            f"data: {_json.dumps({'endpoint': '/mcp', 'transport': 'streamable-http'})}\n\n"
+        )
+        yield "event: message\ndata: " + _json.dumps(
+            {"jsonrpc": "2.0", "method": "notifications/ready",
+             "params": {"service": SERVICE_NAME}}
+        ) + "\n\n"
+        while True:
+            if await request.is_disconnected():
+                break
+            await asyncio.sleep(25)
+            yield ": keepalive\n\n"
+
+    return StreamingResponse(
+        event_stream(),
+        media_type="text/event-stream",
+        headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+    )
+
+
+# ---------------------------------------------------------------------------
+# Alerts API
+# ---------------------------------------------------------------------------
+
+@app.get("/api/alerts/subscriptions", tags=["alerts"])
+async def alerts_list() -> dict[str, Any]:
+    from bd_civic_mcp.alerts import list_subscriptions
+
+    subs = list_subscriptions()
+    return {"count": len(subs), "subscriptions": subs}
+
+
+@app.post("/api/alerts/subscriptions", tags=["alerts"])
+async def alerts_create(request: Request) -> JSONResponse:
+    _check_api_key(request)
+    _check_rate_limit(request)
+    try:
+        payload = await request.json()
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail="Request body must be valid JSON.") from exc
+    if not isinstance(payload, dict):
+        raise HTTPException(status_code=400, detail="Request body must be a JSON object.")
+    from bd_civic_mcp.alerts import create_subscription
+
+    try:
+        sub = create_subscription(
+            metric=str(payload.get("metric", "")),
+            place=str(payload.get("place", "")),
+            threshold=float(payload.get("threshold")),
+            operator=str(payload.get("operator", ">=")),
+            channel=str(payload.get("channel", "none")),
+            target=str(payload.get("target", "")),
+            lang=str(payload.get("lang", "en")),
+        )
+    except (TypeError, ValueError) as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    return JSONResponse(status_code=201, content={"subscription": sub})
+
+
+@app.post("/api/alerts/check", tags=["alerts"])
+async def alerts_check(request: Request) -> dict[str, Any]:
+    _check_api_key(request)
+    _check_rate_limit(request)
+    raw = await request.body()
+    payload: Any = {}
+    if raw.strip():
+        try:
+            payload = await request.json()
+        except Exception as exc:
+            raise HTTPException(status_code=400, detail="Request body must be valid JSON.") from exc
+    if not isinstance(payload, dict):
+        raise HTTPException(status_code=400, detail="Request body must be a JSON object.")
+    from bd_civic_mcp.alerts import check_alerts
+
+    try:
+        return check_alerts(
+            deliver=bool(payload.get("deliver", False)),
+            rules=payload.get("rules"),
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
 
 
 # ---------------------------------------------------------------------------

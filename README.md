@@ -14,8 +14,8 @@
   <img alt="Python 3.10+" src="https://img.shields.io/badge/python-3.10%2B-006a4e?style=for-the-badge&logo=python&logoColor=white">
   <img alt="Model Context Protocol" src="https://img.shields.io/badge/MCP-stdio%20JSON--RPC-004d2e?style=for-the-badge">
   <img alt="License MIT" src="https://img.shields.io/badge/license-MIT-f42a41?style=for-the-badge">
-  <img alt="Version 0.1.0" src="https://img.shields.io/badge/version-0.1.0-006a4e?style=for-the-badge">
-  <img alt="12 tools" src="https://img.shields.io/badge/tools-12-004d2e?style=for-the-badge">
+  <img alt="Version 0.2.0" src="https://img.shields.io/badge/version-0.2.0-006a4e?style=for-the-badge">
+  <img alt="19 tools" src="https://img.shields.io/badge/tools-19-004d2e?style=for-the-badge">
   <img alt="64 districts" src="https://img.shields.io/badge/districts-64-006a4e?style=for-the-badge">
   <img alt="PRs welcome" src="https://img.shields.io/badge/PRs-welcome-f42a41?style=for-the-badge">
 </p>
@@ -40,6 +40,10 @@
 - [Quick start](#quick-start)
 - [Connect your AI client](#connect-your-ai-client)
 - [Tools](#tools)
+- [Smart Agent tools](#smart-agent-tools)
+- [Remote MCP (HTTP)](#remote-mcp-http)
+- [Alerts](#alerts)
+- [Community data packs](#community-data-packs)
 - [Example conversation](#example-conversation)
 - [CLI](#cli)
 - [REST API & dashboard](#rest-api--dashboard)
@@ -60,9 +64,9 @@
 
 Ask an AI assistant *"Ajke Dhaka te brishti hobe?"*, *"Mirpur theke Motijheel jete kotokkhon lagbe?"* or *"Chattogram e Maghrib koytay?"* and it usually guesses — it has no live Bangladesh data, no district dataset, and no idea what load-shedding risk looks like today.
 
-**BD Civic MCP** fixes that. It is a [Model Context Protocol](https://modelcontextprotocol.io) server that gives any MCP-capable AI client (Claude Desktop, Cursor, VS Code, …) **12 Bangladesh civic tools** from one place: real weather and air quality, prayer times, all **64 districts**, **32 Dhaka areas** for traffic and routing, emergency numbers, bus routes, market prices, and honest risk estimates for load-shedding and flooding.
+**BD Civic MCP** fixes that. It is a [Model Context Protocol](https://modelcontextprotocol.io) server that gives any MCP-capable AI client (Claude Desktop, Cursor, VS Code, …) **19 Bangladesh civic tools** from one place: real weather and air quality, prayer times, all **64 districts**, **32 Dhaka areas** for traffic and routing, emergency numbers, bus routes, market prices, and honest risk estimates for load-shedding and flooding.
 
-Every answer carries a **data label** — `real`, `estimate`, `simulated`, or `sample` — so the AI (and you) always know how much to trust each figure. No silent hallucination dressed up as fact.
+Every answer carries **honesty labels** plus a **provenance block** (`source`, `fetched_at`, `confidence` 0–1, `is_live`, `is_estimate`) — so the AI (and you) always know how much to trust each figure. No silent hallucination dressed up as fact.
 
 ## Highlights
 
@@ -70,14 +74,18 @@ Every answer carries a **data label** — `real`, `estimate`, `simulated`, or `s
 - 🪶 **Zero-dependency core** — the MCP server and CLI run on the Python standard library alone. No SDK, no heavy install.
 - 🇧🇩 **Bangladesh-first** — 64 districts, 32 Dhaka areas, SSC/HSC guidance, 999 emergency numbers, curated Dhaka bus routes.
 - 🌤️ **Real data where it exists** — Open-Meteo weather & air quality, Aladhan prayer times, each with an offline fallback.
-- 🏷️ **Honest labels** — every response includes `data_label` (`real` / `estimate` / `simulated` / `sample`) and `source`.
+- 🏷️ **Honest labels + provenance** — every response includes `labels`, `source`, `disclaimer` and `provenance` (`fetched_at`, `confidence`, `is_live`, `is_estimate`).
+- 🧠 **Smart Agent tools** — `plan_my_day`, `is_safe_to_travel`, `farmer_advisory`, `exam_day_assistant`: composite decisions with risk scores and recommendations.
+- 🔔 **Alerts** — local SQLite subscriptions (flood / load-shedding / AQI / temperature / traffic thresholds) with webhook + Telegram-ready delivery.
+- 🌐 **Remote MCP ready** — JSON-RPC over HTTP at `POST /mcp` (+ SSE `GET /mcp`, optional API key) in the FastAPI app; hosting is your choice, none is live yet.
+- 🧩 **Community data packs** — JSON/YAML packs add/override districts, bus routes, prices, emergency numbers and custom tools.
 - 🗣️ **Trilingual** — every tool accepts `lang`: `en` (English), `bn` (বাংলা), or `banglish` (Romanized Bengali).
 - 💻 **Three ways in** — MCP server for AI clients, `bd-civic` CLI for humans, optional FastAPI REST API + dashboard playground.
 - 🔓 **MIT licensed** — free to use, fork, and build on.
 
 ## Quick start
 
-> **Status:** v0.1.0 is the initial release. The PyPI package is on the [roadmap](#roadmap) — until then, install from source (it takes under a minute).
+> **Status:** v0.2.0 — packaging is **PyPI-ready** (see [docs/RELEASING.md](docs/RELEASING.md)) but **not published yet**, and there is **no hosted/remote instance live** — remote MCP is code-ready in the API. Install from source today (under a minute).
 
 **From source (today):**
 
@@ -156,7 +164,7 @@ Edit `claude_desktop_config.json` (Settings → Developer → Edit Config):
 }
 ```
 
-Restart Claude Desktop; the 12 BD Civic tools appear under the tools (🔨) menu.
+Restart Claude Desktop; the 19 BD Civic tools appear under the tools (🔨) menu.
 
 ### Cursor
 
@@ -193,7 +201,7 @@ Open Copilot Chat in Agent mode and the BD Civic tools become available.
 
 ## Tools
 
-All 12 tools accept an optional `lang` argument: `"en"`, `"bn"`, or `"banglish"`. Every result includes `data_label` and `source` fields.
+All 19 tools accept an optional `lang` argument: `"en"`, `"bn"`, or `"banglish"`. Every result includes `data_label` and `source` fields.
 
 | Tool | What it does | Example arguments | Data label |
 | --- | --- | --- | --- |
@@ -209,6 +217,113 @@ All 12 tools accept an optional `lang` argument: `"en"`, `"bn"`, or `"banglish"`
 | `get_emergency_numbers` | National emergency contacts (999, 102, …) | `{}` | ⚪ dataset |
 | `get_bus_routes_dhaka` | Curated Dhaka bus routes | `{"from_area": "Mirpur", "to_area": "Gulistan"}` | ⚪ curated |
 | `get_market_prices` | Everyday market prices (rice, egg, onion, …) | `{"item": "rice"}` | 🟠 `sample` estimate |
+| `plan_my_day` | 🧠 Smart Agent day plan: weather+AQI+load-shedding+prayer+traffic, risk score, timeline | `{"city": "Dhaka", "area": "Farmgate"}` | 🟡 composite `estimate` |
+| `is_safe_to_travel` | 🧠 Travel verdict safe/caution/avoid from weather+flood+route | `{"from_city": "Dhaka", "to_city": "Sylhet"}` | 🟡 `estimate` |
+| `farmer_advisory` | 🧠 Farmer actions from weather+flood+sample prices | `{"district": "Rangpur", "crop": "rice"}` | 🟡 `estimate`/`sample` |
+| `exam_day_assistant` | 🧠 Exam-day plan: leave-early minutes + checklist | `{"exam": "SSC", "city": "Dhaka"}` | 🟡 `estimate`/`guidance` |
+| `check_alerts` | Evaluate alert subscriptions, optionally deliver | `{"deliver": true}` | local rules |
+| `subscribe_alert` | Create a local alert subscription | `{"metric": "flood_risk", "place": "Sunamganj", "threshold": 60}` | local |
+| `list_alert_subscriptions` | List stored alert subscriptions | `{}` | local |
+
+## Smart Agent tools
+
+<p align="center">
+  <img src="docs/ui/smart-agent.svg" alt="Smart Agent tools: plan_my_day, is_safe_to_travel, farmer_advisory and exam_day_assistant cards with risk scores" width="920">
+</p>
+
+Four composite decision tools combine the civic tools into one answer with a
+**risk score (0–100)**, factors and concrete recommendations — in English,
+বাংলা or Banglish:
+
+- **`plan_my_day`** — *"Ajke Dhaka te din ta kemon jabe?"* Weather, AQI,
+  load-shedding risk, prayer timeline and Dhaka traffic in one plan.
+- **`is_safe_to_travel`** — *"Dhaka theke Sylhet jawa ki safe?"* Verdict
+  `safe` / `caution` / `avoid` from destination weather, flood risk and
+  optional Dhaka route ETA.
+- **`farmer_advisory`** — rain/flood-aware field actions (spraying, irrigation,
+  drainage, harvest timing) plus sample market prices.
+- **`exam_day_assistant`** — SSC/HSC/JSC/PSC exam-day plan: how many minutes
+  early to leave, weather/traffic/load-shedding checks and a checklist.
+
+```bash
+bd-civic plan-day Dhaka --area Farmgate --lang banglish
+bd-civic travel-safe Dhaka Sylhet
+bd-civic farmer Rangpur --crop rice
+bd-civic exam-day SSC --city Dhaka
+```
+
+## Remote MCP (HTTP)
+
+The FastAPI app also speaks **MCP over HTTP** (streamable-HTTP basics), so a
+hosted instance can serve AI clients without a local install. **Code-ready
+only — no public instance is live yet**; host it yourself (Render/Docker
+files included) when you want it.
+
+```bash
+pip install ".[api]"
+BD_CIVIC_API_KEY=your-secret uvicorn bd_civic_mcp.api:app --port 8000
+
+curl -X POST http://localhost:8000/mcp \
+  -H "Content-Type: application/json" -H "X-API-Key: your-secret" \
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'
+```
+
+- `POST /mcp` — single JSON-RPC message or batch; notifications return `202`.
+- `GET /mcp` — Server-Sent Events stream (endpoint announcement + keepalives).
+- Auth: optional `BD_CIVIC_API_KEY`, sent as `X-API-Key` or
+  `Authorization: Bearer …`. Rate limiting applies as for other POSTs.
+- Remote client config (clients that support streamable HTTP):
+
+```json
+{
+  "mcpServers": {
+    "bd-civic-remote": {
+      "url": "https://your-host.example/mcp",
+      "headers": { "X-API-Key": "your-secret" }
+    }
+  }
+}
+```
+
+## Alerts
+
+Subscribe to thresholds and get notified when conditions cross them —
+stored **locally in SQLite** (`BD_CIVIC_ALERTS_DB`, default
+`~/.bd-civic-mcp/alerts.db`), delivered by **webhook** or **Telegram**
+(bot token via `BD_CIVIC_TELEGRAM_BOT_TOKEN` env only, never in code).
+
+Metrics: `flood_risk`, `load_shedding_risk`, `aqi`, `temperature_c`,
+`traffic_congestion`.
+
+```bash
+bd-civic alerts add flood_risk Sunamganj 60 --channel webhook --target https://example.com/hook
+bd-civic alerts add aqi Dhaka 200 --channel telegram --target <chat-id>
+bd-civic alerts list
+bd-civic alerts check --deliver
+```
+
+Same via MCP tools (`subscribe_alert`, `list_alert_subscriptions`,
+`check_alerts`) and REST (`GET/POST /api/alerts/subscriptions`,
+`POST /api/alerts/check`). Run `check` from cron/Task Scheduler for periodic
+alerts. Details: [docs/ALERTS.md](docs/ALERTS.md).
+
+## Community data packs
+
+Add or override local data without forking code: drop **JSON or YAML** packs
+in a directory and point `BD_CIVIC_DATA_PACKS` at it. Packs can contribute
+districts, bus routes, market prices, emergency numbers and **custom tools**
+that appear in `tools/list` automatically.
+
+```bash
+export BD_CIVIC_DATA_PACKS=examples/data-packs
+bd-civic packs list
+bd-civic packs validate
+bd-civic tools        # custom pack tools included
+```
+
+Schema, validation rules and examples: [docs/DATA_PACKS.md](docs/DATA_PACKS.md)
+and [`examples/data-packs/`](examples/data-packs/). Pack content is labelled
+`community-data-pack`/`sample` in results — verify before relying on it.
 
 ## Example conversation
 
@@ -242,12 +357,18 @@ The `bd-civic` CLI exposes the same tools for humans and scripts:
 | `bd-civic emergency` | `bd-civic emergency` |
 | `bd-civic bus --from <from> --to <to>` | `bd-civic bus --from Mirpur --to Gulistan` |
 | `bd-civic prices [item]` | `bd-civic prices rice` |
+| `bd-civic plan-day <city>` | `bd-civic plan-day Dhaka --lang banglish` |
+| `bd-civic travel-safe <from> <to>` | `bd-civic travel-safe Dhaka Sylhet` |
+| `bd-civic farmer <district>` | `bd-civic farmer Rangpur --crop rice` |
+| `bd-civic exam-day <exam>` | `bd-civic exam-day SSC` |
+| `bd-civic alerts add/list/check` | `bd-civic alerts check --deliver` |
+| `bd-civic packs list/validate` | `bd-civic packs validate` |
 
 Common flags: `--lang en|bn|banglish` and `--json` for machine-readable output. Run `bd-civic --help` for the full reference.
 
 ## REST API & dashboard
 
-Prefer HTTP? Install the optional API extra and run the FastAPI app — it serves the same 12 tools as REST endpoints plus a browser **dashboard playground** for trying them live:
+Prefer HTTP? Install the optional API extra and run the FastAPI app — it serves the same 19 tools as REST endpoints plus a browser **dashboard playground** for trying them live:
 
 ```bash
 pip install .[api]
@@ -280,7 +401,7 @@ curl "http://localhost:8000/api/weather?city=Dhaka&lang=banglish"
 ## Architecture
 
 <p align="center">
-  <img src="docs/architecture.svg" alt="BD Civic MCP architecture: AI clients, CLI and dashboard share one 12-tool core backed by Open-Meteo, Aladhan and bundled datasets" width="920">
+  <img src="docs/architecture.svg" alt="BD Civic MCP architecture: AI clients, CLI and dashboard share one 19-tool core backed by Open-Meteo, Aladhan and bundled datasets" width="920">
 </p>
 
 One shared tool core, three front doors:
@@ -293,7 +414,7 @@ Tools draw on live APIs (Open-Meteo, Aladhan) where they exist and on bundled da
 
 ## Data sources & honesty labels
 
-We would rather label an estimate as an estimate than dress it up as fact. Every tool response includes `data_label` and `source`:
+We would rather label an estimate as an estimate than dress it up as fact. Every tool response includes `labels`, `source`, `disclaimer` and a `provenance` block (`fetched_at`, `confidence`, `is_live`, `is_estimate`):
 
 | Label | Meaning | Used by |
 | --- | --- | --- |
@@ -313,11 +434,14 @@ bd-civic-mcp/
 │   └── bd_civic_mcp/        # package: MCP server, tools, CLI, optional API
 │       ├── __main__.py      # python -m bd_civic_mcp
 │       ├── server.py        # MCP stdio JSON-RPC server (zero-dep)
-│       ├── tools.py         # the 12 civic tools
+│       ├── tools.py         # the 19 civic + smart-agent tools
+│       ├── alerts.py        # alert rules engine (SQLite, webhook/Telegram)
+│       ├── datapacks.py     # community JSON/YAML data packs
 │       ├── data.py          # 64 districts, 32 Dhaka areas, datasets
 │       ├── cli.py           # bd-civic CLI
 │       └── api.py           # optional FastAPI REST API
 ├── dashboard/               # dashboard playground (served by the API)
+├── examples/data-packs/     # example community data packs (JSON + YAML)
 ├── tests/                   # pytest suite
 ├── docs/                    # banner, architecture & UI visuals
 │   └── ui/                  # playground / CLI / MCP-client recreations
@@ -360,13 +484,13 @@ Deployment is **prepared but not live yet** — honestly, there is no public hos
 
 ## Roadmap
 
-- [ ] **PyPI release** — `pip install bd-civic-mcp` and `uvx bd-civic-mcp` one-liners.
+- [x] **PyPI-ready packaging** — metadata, `uvx` docs and [release checklist](docs/RELEASING.md); actual publish still pending maintainer upload.
 - [ ] **Richer district data** — upazilas, hospitals, schools, local services for all 64 districts.
 - [ ] **GTFS bus data** — real Dhaka bus routes/schedules instead of curated samples.
-- [ ] **River-gauge flood data** — measured water levels replacing flood estimates.
+- [x] **River-discharge flood signal** — Open-Meteo Flood API (GloFAS) discharge in `get_flood_risk`; still an estimate, not an official warning.
 - [ ] **Bangla voice** — speak Bangla/Banglish, hear the answer back.
-- [ ] **Response caching** — smarter caching + rate-limit handling for upstream APIs.
-- [ ] **HTTP MCP transport** — streamable HTTP alongside stdio, for hosted/remote use.
+- [x] **Response caching** — TTL cache in the HTTP client; smarter upstream rate-limit handling still welcome.
+- [x] **HTTP MCP transport** — `POST /mcp` + SSE `GET /mcp` in the API app (code-ready; no hosted instance live yet).
 - [ ] **More live sources** — load-shedding schedules, train times, Eid/holiday calendar.
 
 ## Contributing
@@ -374,7 +498,7 @@ Deployment is **prepared but not live yet** — honestly, there is no public hos
 PRs are welcome — this project gets better with every district, route, and data source the community adds. 🇧🇩
 
 1. Fork the repo and create a branch: `git checkout -b feat/my-improvement`.
-2. Make your change; keep the core zero-dependency and label your data honestly (`real` / `estimate` / `simulated` / `sample`).
+2. Make your change; keep the core zero-dependency and label your data honestly (`labels` + `provenance`).
 3. Run `pytest` and `ruff check .`.
 4. Open a pull request describing what changed and where the data comes from.
 
@@ -386,7 +510,7 @@ Good first contributions: correcting district facts, adding bus routes, improvin
 - Load-shedding and flood outputs are **estimates**, not official schedules or warnings. For flood safety, follow official Bangladesh Water Development Board / disaster-management announcements.
 - Market prices are **sample** values, not today's bazaar rates.
 - Exam info is **guidance only** — always verify with your official education board.
-- Live tools need internet for `real` data; offline they fall back to bundled estimates and say so in `data_label`/`source`.
+- Live tools need internet for `real` data; offline they fall back to bundled estimates and say so in `labels`/`source`/`provenance`.
 
 ## License
 
@@ -396,4 +520,4 @@ Good first contributions: correcting district facts, adding bus routes, improvin
 
 Built by [Tashin90](https://github.com/Tashin90)
 
-<p align="center"><sub>Made with ❤️ in Bangladesh · v0.1.0 · <a href="CHANGELOG.md">Changelog</a></sub></p>
+<p align="center"><sub>Made with ❤️ in Bangladesh · v0.2.0 · <a href="CHANGELOG.md">Changelog</a></sub></p>
